@@ -243,6 +243,8 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .loading{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3rem;color:var(--mu);background:var(--bg);z-index:30}
 .loading .p-spin{position:static;margin:0}
 
+video::cue{font-size:3.4rem;line-height:1.3;color:#fff;background:rgba(0,0,0,.62);font-family:'Outfit',system-ui,sans-serif}
+
 </style>
 </head>
 <body>
@@ -300,7 +302,7 @@ const IDB = {
   async set(k, v) { const db = await this.open(); if (!db) return; return new Promise(res => { try { const tx = db.transaction('kv', 'readwrite'); tx.objectStore('kv').put(v, k); tx.oncomplete = () => res(true); tx.onerror = tx.onabort = () => res(false); } catch (e) { res(false); } }); }
 };
 
-const CFG0 = { host: '', user: '', pass: '', m3u: '', epg: '', proxy: '', proxyStreams: false, engine: 'auto' };
+const CFG0 = { host: '', user: '', pass: '', m3u: '', epg: '', proxy: '', proxyStreams: false, engine: 'auto', liveFmt: 'hls' };
 let cfg = Object.assign({}, CFG0, LS.get('cfg', {}));
 let demo = false;
 let favs = LS.get('favs', {});
@@ -986,6 +988,8 @@ function settingsView(host) {
     }
     fld('ps', 'Strömmar via proxy', d.proxyStreams ? 'På' : 'Av', () => { d.proxyStreams = !d.proxyStreams; render(); });
     fld('eng', 'Spelarmotor', ENG[d.engine], () => pickList('Spelarmotor', Object.keys(ENG).map(k => ({ label: ENG[k], val: k })), d.engine).then(v => { if (v) { d.engine = v; render(); } }));
+    const FMT = { hls: 'HLS (standard)', ts: 'MPEG-TS (prova om bilden hackar)' };
+    fld('fmt', 'Format för live-tv', FMT[d.liveFmt] || FMT.hls, () => pickList('Format för live-tv', Object.keys(FMT).map(k => ({ label: FMT[k], val: k })), d.liveFmt).then(v => { if (v) { d.liveFmt = v; render(); } }));
     c2.appendChild(el('h2', '', 'Åtgärder'));
     const acts = el('div', 'set-acts'); c2.appendChild(acts);
     const b = (id, label, act, cls) => { const x = fbtn(esc(label), act, cls); x._id = id; acts.appendChild(x); };
@@ -1076,8 +1080,8 @@ function candidates(it, v) {
   if (it.t === 'l') {
     if (it.url) {
       if (isM3u8(it.url)) hlsC(it.url);
-      else { const m = /^(https?:\/\/[^/]+\/(?:live\/)?[^/]+\/[^/]+\/\d+)(\.ts)?$/i.exec(it.url.split('?')[0]); if (m) hlsC(m[1] + '.m3u8'); out.push({ u: it.url, e: 'native' }, { u: it.url, e: 'mpegts' }); }
-    } else { hlsC(streamUrl(it, 'm3u8')); const ts = streamUrl(it, 'ts'); out.push({ u: ts, e: 'native' }, { u: ts, e: 'mpegts' }); }
+      else { const m = /^(https?:\/\/[^/]+\/(?:live\/)?[^/]+\/[^/]+\/\d+)(\.ts)?$/i.exec(it.url.split('?')[0]), tsC = () => out.push({ u: it.url, e: 'native' }, { u: it.url, e: 'mpegts' }); if (cfg.liveFmt === 'ts') tsC(); if (m) hlsC(m[1] + '.m3u8'); if (cfg.liveFmt !== 'ts') tsC(); }
+    } else { const ts = streamUrl(it, 'ts'), tsC = () => out.push({ u: ts, e: 'native' }, { u: ts, e: 'mpegts' }); if (cfg.liveFmt === 'ts') { tsC(); hlsC(streamUrl(it, 'm3u8')); } else { hlsC(streamUrl(it, 'm3u8')); tsC(); } }
   } else { const u = streamUrl(it); if (isM3u8(u)) hlsC(u); else out.push({ u, e: 'native' }); }
   return out;
 }
@@ -1104,7 +1108,7 @@ const Player = {
     pushLayer(this); clearInterval(this.tk); this.tk = setInterval(() => this.tick(), 500); this.load(it, opt && opt.resume);
   },
   load(it, resume) {
-    this.teardown(); this.it = it; this.live = it.t === 'l'; this.started = false; this.retries = 0; this.rec = 0; this.lastSave = 0; this.log = [];
+    this.teardown(); this.it = it; this.live = it.t === 'l'; this.started = false; this.retries = 0; this.rec = 0; this.lastSave = 0; this.log = []; this.swapped = false; this.afterStart = null;
     this.setErr(null); this.toggleList(false); $('.p-spin', this.el).classList.remove('hidden');
     this.resumeAt = resume && progress[it.k] ? progress[it.k].p : 0;
     this.paint(); ensureEpg(it);
@@ -1119,14 +1123,14 @@ const Player = {
     if (c.e === 'hls') {
       loadScript(HLS_URL).then(() => {
         if (tok !== this.tok) return; if (!window.Hls || !Hls.isSupported()) { this.note('stöds inte här'); return next(); }
-        const h = this.hls = new Hls({ backBufferLength: 30, maxBufferLength: 20, startPosition: this.resumeAt && !this.live ? this.resumeAt : -1 });
+        const h = this.hls = new Hls({ backBufferLength: 30, maxBufferLength: 40, maxMaxBufferLength: 90, liveSyncDurationCount: 3, liveMaxLatencyDurationCount: 12, maxLiveSyncPlaybackRate: 1, nudgeMaxRetry: 12, fragLoadingMaxRetry: 8, levelLoadingMaxRetry: 8, manifestLoadingMaxRetry: 4, startPosition: this.resumeAt && !this.live ? this.resumeAt : -1 });
         h.on(Hls.Events.ERROR, (_, d) => { if (!d.fatal || tok !== this.tok) return; if (d.type === Hls.ErrorTypes.MEDIA_ERROR && !this.rec) { this.rec = 1; h.recoverMediaError(); } else { this.note(d.details + (d.response && d.response.code ? ' (svar ' + d.response.code + ')' : '')); this.broken(); } });
         h.loadSource(url); h.attachMedia(v); const p = v.play(); p && p.catch(() => { });
       }).catch(() => { if (tok === this.tok) { this.note('kunde inte ladda hls.js'); this.nextCand(); } });
     } else if (c.e === 'mpegts') {
       loadScript(MPEGTS_URL).then(() => {
         if (tok !== this.tok) return; if (!window.mpegts || !mpegts.isSupported()) { this.note('stöds inte här'); return next(); }
-        const m = this.mts = mpegts.createPlayer({ type: 'mpegts', isLive: true, url }, { enableWorker: false, liveBufferLatencyChasing: true });
+        const m = this.mts = mpegts.createPlayer({ type: 'mpegts', isLive: true, url }, { enableWorker: false, enableStashBuffer: true, stashInitialSize: 1024 * 512, liveBufferLatencyChasing: false, lazyLoad: false, autoCleanupSourceBuffer: true, autoCleanupMaxBackwardDuration: 60, autoCleanupMinBackwardDuration: 30 });
         m.on(mpegts.Events.ERROR, (t, d, i) => { if (tok === this.tok) { this.note(String(d || t) + (i && i.code ? ' (svar ' + i.code + ')' : '')); this.broken(); } });
         m.attachMediaElement(v); m.load(); const p = m.play(); p && p.catch && p.catch(() => { });
       }).catch(() => { if (tok === this.tok) { this.note('kunde inte ladda mpegts.js'); this.nextCand(); } });
@@ -1145,7 +1149,7 @@ const Player = {
   onPlaying() {
     $('.p-spin', this.el).classList.add('hidden'); if (this.started) return; this.started = true; clearTimeout(this.wd);
     const it = this.it; if (this.live) { clearTimeout(this.rt); this.rt = setTimeout(() => { if (this.it === it) addRecent(it); }, 8000); }
-    this.showUI(4500);
+    this.showUI(4500); const af = this.afterStart; this.afterStart = null; setTimeout(() => { if (this.it !== it) return; this.applyLang(); if (af) af(); }, 700);
   },
   onEnded() { if (this.live || !this.it) return; const it = this.it, m = this.M(); saveProgress(it, m.duration, m.duration); if (this.idx < this.list.length - 1 && this.list[this.idx + 1].t === 'e') { this.idx++; this.load(this.list[this.idx]); } else this.close(); },
   save() { const m = this.it && !this.live && this.started ? this.M() : null; if (m && m.duration && isFinite(m.duration) && m.currentTime > 5) saveProgress(this.it, m.currentTime, m.duration); },
@@ -1156,6 +1160,36 @@ const Player = {
     b.innerHTML = '<div class="dlg"><h2>' + esc(msg) + '</h2><p>' + esc(this.it.full || this.it.name) + '</p><p>Kanalen kan ligga nere hos leverantören. Om inget alls går att spela blockerar webbläsaren troligen strömmen: slå då på ”Strömmar via proxy” eller byt spelarmotor under Inställningar.</p>' + (this.log && this.log.length ? '<div class="mono">' + this.log.map(esc).join('<br>') + '</div>' : '') + '<div class="acts"></div></div>';
     const a = $('.acts', b); a.appendChild(fbtn('Försök igen', () => this.load(this.it), 'pri foc')); a.appendChild(fbtn('Stäng', () => this.close()));
   },
+  /* ---- audio + subtitle tracks ---- */
+  trackList() {
+    const v = this.v, h = this.hls, out = { a: [], s: [] }; if (this.fake) return out;
+    const nm = (t, i, p) => { const n = t.name || t.label, l = langName(t.lang || t.language); return (n && l && n.toLowerCase() !== l.toLowerCase() ? l + ' · ' + n : l || n) || p + ' ' + (i + 1); };
+    if (h && h.audioTracks && h.audioTracks.length > 1) h.audioTracks.forEach((t, i) => out.a.push({ label: nm(t, i, 'Ljudspår'), lang: t.lang || '', on: i === h.audioTrack, set: () => { h.audioTrack = i; } }));
+    else if (v.audioTracks && v.audioTracks.length > 1) for (let i = 0; i < v.audioTracks.length; i++) { const t = v.audioTracks[i]; out.a.push({ label: nm(t, i, 'Ljudspår'), lang: t.language || '', on: t.enabled, set: () => { for (let j = 0; j < v.audioTracks.length; j++) v.audioTracks[j].enabled = j === i; try { if (!this.live) v.currentTime = v.currentTime; } catch (e) { } } }); }
+    if (h && h.subtitleTracks && h.subtitleTracks.length) {
+      out.s.push({ label: 'Av', lang: 'off', on: h.subtitleTrack < 0, set: () => { h.subtitleTrack = -1; } });
+      h.subtitleTracks.forEach((t, i) => out.s.push({ label: nm(t, i, 'Textspår'), lang: t.lang || '', on: i === h.subtitleTrack, set: () => { h.subtitleDisplay = true; h.subtitleTrack = i; } }));
+    } else if (v.textTracks) {
+      const tt = []; for (let i = 0; i < v.textTracks.length; i++) { const t = v.textTracks[i]; if (t.kind === 'subtitles' || t.kind === 'captions') tt.push(t); }
+      if (tt.length) { out.s.push({ label: 'Av', lang: 'off', on: !tt.some(t => t.mode === 'showing'), set: () => tt.forEach(t => { t.mode = 'disabled'; }) }); tt.forEach((t, i) => out.s.push({ label: nm(t, i, 'Textspår'), lang: t.language || '', on: t.mode === 'showing', set: () => tt.forEach(x => { x.mode = x === t ? 'showing' : 'disabled'; }) })); }
+    }
+    return out;
+  },
+  pickTracks() {
+    const tl = this.trackList();
+    if (!tl.a.length && !tl.s.length) {
+      const c = this.cands && this.cands[this.ci], none = () => dialog({ title: 'Ljud och text', text: 'Den här strömmen har inga valbara ljud- eller textspår, eller så lämnar spelaren inte ut dem.' });
+      if (c && c.e === 'native' && /\.m3u8$/i.test(c.u.split('?')[0]) && window.MediaSource && !this.swapped) {
+        this.swapped = true; toast('Letar efter spår …'); if (!this.live) this.resumeAt = this.v.currentTime;
+        this.cands.splice(this.ci, 1, { u: c.u, e: 'hls' }); this.started = false; $('.p-spin', this.el).classList.remove('hidden');
+        this.afterStart = () => { const t = this.trackList(); if (t.a.length || t.s.length) this.pickTracks(); else none(); }; this.tryCand(); return;
+      }
+      none(); return;
+    }
+    const opts = []; tl.a.forEach((t, i) => opts.push({ label: (t.on ? '✓  ' : '') + 'Ljud · ' + t.label, val: 'a' + i })); tl.s.forEach((t, i) => opts.push({ label: (t.on ? '✓  ' : '') + 'Text · ' + t.label, val: 's' + i }));
+    pickList('Ljud och text', opts).then(val => { if (!val || !this.it) return; const t = tl[val[0]][+val.slice(1)]; t.set(); const pr = LS.get('lang', {}); pr[val[0]] = t.lang; LS.set('lang', pr); toast((val[0] === 'a' ? 'Ljud: ' : 'Text: ') + t.label); this.showUI(); });
+  },
+  applyLang() { const pr = LS.get('lang', {}), tl = this.trackList(); for (const k of ['a', 's']) { if (!pr[k]) continue; const t = tl[k].find(x => x.lang === pr[k]); if (t && !t.on) t.set(); } },
   /* ---- overlay ---- */
   paint() {
     const it = this.it, e = this.el;
@@ -1165,9 +1199,11 @@ const Player = {
     if (this.live) {
       add('list', 'Kanaler', () => this.toggleList(true)); add('prev', '‹ Föregående', () => this.zap(-1)); this.pp = add('pp', 'Paus', () => this.toggle()); add('next', 'Nästa ›', () => this.zap(1));
       this.fb = add('fav', '', () => { toggleFav(it); this.tick(); });
+      add('trk', 'Ljud och text', () => this.pickTracks());
     } else {
       add('rew', '− 10 s', () => this.seek(-10)); this.pp = add('pp', 'Paus', () => this.toggle()); add('fwd', '+ 30 s', () => this.seek(30));
       add('restart', 'Börja om', () => { this.M().currentTime = 0; });
+      add('trk', 'Ljud och text', () => this.pickTracks());
       if (this.list[this.idx + 1] && this.list[this.idx + 1].t === 'e') add('nextep', 'Nästa avsnitt ›', () => { this.idx++; this.load(this.list[this.idx]); });
       this.fb = null;
     }
@@ -1227,6 +1263,7 @@ const Player = {
     if (k === 'chup') { this.zap(1); return true; }
     if (k === 'chdown') { this.zap(-1); return true; }
     if (k === 'yellow') { if (this.live) { toggleFav(this.it); this.tick(); } return true; }
+    if (k === 'blue') { this.pickTracks(); return true; }
     if (this.uiOn) {
       if (k === 'left' || k === 'right') { spatial($('.p-btns', this.el), k); this.showUI(); }
       else if (k === 'ok') { const c = $('.p-btns .foc', this.el); c && c._act && c._act(); }
@@ -1238,6 +1275,7 @@ const Player = {
     return true;
   }
 };
+function langName(c) { if (!c) return ''; try { const n = new Intl.DisplayNames(['sv'], { type: 'language' }).of(c); if (n && n.toLowerCase() !== c.toLowerCase()) return n[0].toUpperCase() + n.slice(1); } catch (e) { } return c.toUpperCase(); }
 function mkFake(it, pos) {
   const f = { paused: false, currentTime: pos || 0, duration: it.t === 'l' ? Infinity : (it.dur || 5400), play() { f.paused = false; return Promise.resolve(); }, pause() { f.paused = true; }, stop() { clearInterval(f._t); } };
   f._t = setInterval(() => { if (f.paused) return; f.currentTime += 0.5; if (f.currentTime >= f.duration) { f.currentTime = f.duration; clearInterval(f._t); Player.onEnded(); } }, 500);
