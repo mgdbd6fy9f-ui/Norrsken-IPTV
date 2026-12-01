@@ -251,6 +251,28 @@ video::cue{font-size:3.4rem;line-height:1.3;color:#fff;background:rgba(0,0,0,.62
 .dpad button:hover{background:#fff;color:#0b0d10}
 .dpad i{display:block}
 
+.qr{width:38rem;height:38rem;background:#fff;border-radius:1.6rem;padding:1rem;flex:none}
+.qr svg{width:100%;height:100%;display:block}
+.pair-alt{font-size:1.9rem!important;color:var(--mu)!important}
+.pair-alt b{color:#fff;font-weight:600;word-break:break-all}
+.pair-code{font-size:7rem;font-weight:700;letter-spacing:.18em;font-variant-numeric:tabular-nums;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;margin:.4rem 0 1rem}
+.pair-st{color:var(--ac)!important}
+.mob{position:fixed;inset:0;overflow:auto;background:#07090c;z-index:500;font-size:16px;line-height:1.4;user-select:text;-webkit-overflow-scrolling:touch}
+.mob-in{max-width:520px;margin:0 auto;padding:28px 20px 60px}
+.mob-brand{font-weight:700;font-size:22px;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;display:inline-block;margin-bottom:18px}
+.mob h1{font-size:28px;line-height:1.15;margin-bottom:8px}
+.mob h2{font-size:17px;margin:26px 0 4px;color:#fff}
+.mob p{color:var(--mu);font-size:15px}
+.mob label{display:block;margin-top:12px;font-size:14px;color:var(--mu)}
+.mob input:not([type=checkbox]){display:block;width:100%;margin-top:5px;padding:13px 14px;font:inherit;font-size:16px;color:#fff;background:#151a21;border:1px solid #2c3540;border-radius:10px;outline:0}
+.mob input:focus{border-color:var(--ac)}
+.mob #m-code{font-size:24px;letter-spacing:.2em;font-weight:700;text-transform:uppercase}
+.mob .chk{display:flex;gap:10px;align-items:flex-start;margin-top:22px;color:#d7dce3}
+.mob .chk input{width:20px;height:20px;flex:none;margin-top:1px}
+.mob button{display:block;width:100%;margin-top:26px;padding:15px;font-size:17px;font-weight:700;border-radius:12px;background:var(--ac);color:#062016}
+.mob button:disabled{opacity:.5}
+#m-msg{margin-top:14px;font-size:15px}#m-msg.ok{color:var(--ac)}#m-msg.bad{color:#ff8a94}
+
 </style>
 </head>
 <body>
@@ -269,6 +291,7 @@ video::cue{font-size:3.4rem;line-height:1.3;color:#fff;background:rgba(0,0,0,.62
   <div id="loading" class="loading"><div class="p-spin"></div><span>Startar …</span></div>
   <div id="toasts"></div>
 </div>
+<script src="config.js"></script>
 <script>
 'use strict';
 /* ================= helpers ================= */
@@ -1012,6 +1035,7 @@ function settingsView(host) {
     const acts = el('div', 'set-acts'); c2.appendChild(acts);
     const b = (id, label, act, cls) => { const x = fbtn(esc(label), act, cls); x._id = id; acts.appendChild(x); };
     b('save', 'Spara och ladda', () => { cfg = Object.assign({}, CFG0, d); saveCfg(); demo = false; LS.set('demo', false); restart(true); }, 'pri');
+    b('pair', 'Lägg till via mobilen', pairTV);
     b('link', 'Skapa TV-länk', tvLink);
     b('demo', demo ? 'Avsluta demo' : 'Visa demo', () => { LS.set('demo', !demo); demo = !demo; restart(); });
     b('wipe', 'Rensa allt', () => dialog({ title: 'Rensa alla uppgifter?', text: 'Källor, favoriter och historik tas bort från den här enheten.', buttons: [{ label: 'Avbryt', val: 0 }, { label: 'Rensa', val: 1 }] }).then(v => { if (v === 1) { try { Object.keys(localStorage).filter(k => k.startsWith('ns.')).forEach(k => localStorage.removeItem(k)); } catch (e) { } cfg = Object.assign({}, CFG0); favs = {}; recents = []; progress = {}; demo = false; restart(); } }));
@@ -1019,7 +1043,7 @@ function settingsView(host) {
     c2.appendChild(el('h2', '', 'Status')); c2.appendChild(el('p', 'set-note', esc(st)));
     c2.appendChild(el('h2', '', 'Bra att veta'));
     c2.appendChild(el('p', 'set-note', '<b>Fyll i antingen Xtream eller M3U.</b> Xtream ger mest: kategorier, filminformation och avsnittslistor. XMLTV-länken behövs bara för hela tablån.'));
-    c2.appendChild(el('p', 'set-note', '<b>Slipp skriva med fjärrkontrollen:</b> fyll i allt på datorn, välj ”Skapa TV-länk” och använd den länken som appens adress i DevView.'));
+    c2.appendChild(el('p', 'set-note', '<b>Slipp skriva med fjärrkontrollen:</b> välj ”Lägg till via mobilen” och skanna koden, eller fyll i allt på datorn och använd ”Skapa TV-länk” som appens adress i DevView.'));
     c2.appendChild(el('p', 'set-note', '<b>Fjärrkontrollen:</b> gul knapp = favorit · CH+/− byter kanal · vänster i spelaren öppnar kanallistan.'));
     const all = $$('[data-f]', host), t = all.find(x => x._id === fid) || all[0]; if (t) t.classList.add('foc');
   }
@@ -1308,6 +1332,7 @@ const Welcome = {
     const e = this.el = this.el || $('#welcome');
     e.innerHTML = '<div class="welcome froot"><h1>Din tv, <b>snygg och snabb.</b></h1><p>Norrsken spelar dina egna kanaler, filmer och serier från en M3U-länk eller ett Xtream-konto. Appen har inget eget innehåll – du lägger in din källa själv.</p><div class="acts"></div></div>';
     const a = $('.acts', e); a.appendChild(fbtn('Lägg till källa', () => { popLayer(this); Main.started = true; pushLayer(Main); Main.show(TABS.length - 1, true); Main.setZone('view'); }, 'pri foc'));
+    a.appendChild(fbtn('Lägg till via mobilen', () => pairTV()));
     a.appendChild(fbtn('Titta runt i demoläge', () => { popLayer(this); LS.set('demo', true); demo = true; boot(); }));
     pushLayer(this);
   },
@@ -1338,7 +1363,58 @@ async function boot(fresh) {
   if (cfg.epg) setTimeout(() => loadXmltv(cfg.epg).then(n => { if (n) toast('Tablån är laddad'); }).catch(e => console.warn('epg', e)), 4000);
 }
 window.addEventListener('resize', () => { if (Main.started) Main.soft(); });
-readHash(); Main.init(); boot();
+
+/* ================= pairing: fill in the source from a phone ================= */
+const QR_URL = 'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js';
+function relayBase() { let r = (window.NORRSKEN && window.NORRSKEN.relay) || cfg.proxy || ''; r = String(r).trim(); if (!r) return ''; if (!/^https?:\/\//i.test(r)) r = 'https://' + r; try { return new URL(r).origin; } catch (e) { return ''; } }
+function pairTV() {
+  const relay = relayBase();
+  if (!relay) { dialog({ title: 'Lägg till via mobilen', text: 'Det här kräver att appen vet adressen till din proxy. Lägg filen config.js bredvid index.html, eller fyll i Proxy-adress under Inställningar först.' }); return; }
+  const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let code = ''; for (let i = 0; i < 6; i++) code += A[Math.floor(Math.random() * A.length)];
+  const base = location.origin + location.pathname, url = base + '#p=' + code;
+  const l = openModal('<h2>Lägg till via mobilen</h2><div style="display:flex;gap:4rem;align-items:center"><div class="qr"></div><div><p>1. Skanna koden med mobilens kamera.</p><p>2. Fyll i dina uppgifter och tryck Skicka.</p><p class="pair-alt">Går det inte att skanna? Öppna<br><b>' + esc(base) + '#p</b><br>på mobilen och ange koden</p><div class="pair-code">' + code + '</div><p class="pair-st">Väntar på mobilen …</p></div></div><div class="acts"></div>');
+  let live = true, tm = 0; const stop = () => { live = false; clearTimeout(tm); l.close(); };
+  const btn = fbtn('Avbryt', stop, 'foc'); $('.acts', l.el).appendChild(btn);
+  l.key = k => { spatialKey(l.el, k, stop); return true; };
+  loadScript(QR_URL).then(() => { if (!live) return; const q = qrcode(0, 'M'); q.addData(url); q.make(); $('.qr', l.el).innerHTML = q.createSvgTag({ scalable: true, margin: 2 }); }).catch(() => { });
+  const t0 = Date.now();
+  const poll = () => {
+    if (!live) return; if (Date.now() - t0 > 10 * 60000) { $('.pair-st', l.el).textContent = 'Koden har gått ut. Stäng och försök igen.'; return; }
+    fetch(relay + '/pair/' + code, { cache: 'no-store' }).then(r => r.json()).then(j => {
+      if (!live) return; if (!j || j.wait || !(j.m3u || (j.host && j.user))) { tm = setTimeout(poll, 2500); return; }
+      const n = {}; for (const k of ['host', 'user', 'pass', 'm3u', 'epg', 'liveFmt']) if (typeof j[k] === 'string') n[k] = j[k].slice(0, 2000);
+      cfg = Object.assign({}, CFG0, { proxy: cfg.proxy, proxyStreams: cfg.proxyStreams, engine: cfg.engine }, n);
+      if (!cfg.proxy && location.protocol === 'https:') { cfg.proxy = relay; cfg.proxyStreams = true; }
+      saveCfg(); demo = false; LS.set('demo', false); live = false; toast('Uppgifterna är mottagna'); restart(true);
+    }).catch(() => { if (live) { $('.pair-st', l.el).textContent = 'Når inte proxyn, försöker igen …'; tm = setTimeout(poll, 4000); } });
+  };
+  poll();
+}
+function mobilePair() {
+  const m = /^#p(?:=([A-Za-z0-9]{4,10}))?$/.exec(location.hash || ''); if (!m) return false;
+  const relay = relayBase(); $('#loading').classList.add('hidden');
+  const box = el('div', 'mob', '<div class="mob-in"><div class="mob-brand">Norrsken</div><h1>Lägg in din källa</h1><p>Uppgifterna skickas till din tv via din egen proxy och sparas bara där.</p>' +
+    '<label>Kod från tv:n<input id="m-code" autocapitalize="characters" autocomplete="off" maxlength="10"></label>' +
+    '<h2>Xtream-konto</h2><label>Server<input id="m-host" placeholder="http://adress:port" inputmode="url" autocapitalize="off" autocomplete="off"></label><label>Användarnamn<input id="m-user" autocapitalize="off" autocomplete="off"></label><label>Lösenord<input id="m-pass" autocapitalize="off" autocomplete="off"></label>' +
+    '<h2>eller M3U-länk</h2><label>Länk till spellistan<input id="m-m3u" inputmode="url" autocapitalize="off" autocomplete="off"></label>' +
+    '<h2>Tablå (valfritt)</h2><label>XMLTV-länk<input id="m-epg" inputmode="url" autocapitalize="off" autocomplete="off"></label>' +
+    '<label class="chk"><input type="checkbox" id="m-ts"> Använd MPEG-TS för live-tv (jämnare hos vissa leverantörer)</label>' +
+    '<button id="m-send">Skicka till tv:n</button><div id="m-msg"></div></div>');
+  document.body.appendChild(box); const g = id => $('#m-' + id, box), msg = (t, ok) => { const e = g('msg'); e.textContent = t; e.className = ok ? 'ok' : 'bad'; };
+  g('code').value = (m[1] || '').toUpperCase(); for (const k of ['host', 'user', 'pass', 'm3u', 'epg']) g(k).value = cfg[k] || ''; g('ts').checked = cfg.liveFmt === 'ts';
+  if (!relay) msg('Appen saknar adressen till proxyn (config.js), så det går inte att skicka härifrån.');
+  g('send').addEventListener('click', () => {
+    const code = g('code').value.trim().toUpperCase(), d = { liveFmt: g('ts').checked ? 'ts' : 'hls' }; for (const k of ['host', 'user', 'pass', 'm3u', 'epg']) d[k] = g(k).value.trim();
+    if (!/^[A-Z0-9]{4,10}$/.test(code)) return msg('Skriv koden som visas på tv:n.');
+    if (!(d.m3u || (d.host && d.user && d.pass))) return msg('Fyll i server, användarnamn och lösenord, eller en M3U-länk.');
+    if (!relay) return msg('Appen saknar adressen till proxyn (config.js).');
+    g('send').disabled = true; msg('Skickar …', true);
+    fetch(relay + '/pair/' + code, { method: 'POST', body: JSON.stringify(d) }).then(r => { if (!r.ok) throw new Error(r.status); msg('Klart! Titta på tv:n, den laddar dina kanaler inom några sekunder.', true); })
+      .catch(() => { g('send').disabled = false; msg('Det gick inte att skicka. Kontrollera att proxyn är uppdaterad och försök igen.'); });
+  });
+  return true;
+}
+readHash(); if (!mobilePair()) { Main.init(); boot(); }
 
 </script>
 </body>
