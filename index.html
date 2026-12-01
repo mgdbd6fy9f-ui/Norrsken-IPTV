@@ -1093,7 +1093,7 @@ const Player = {
     v.addEventListener('waiting', () => { if (this.it) $('.p-spin', e).classList.remove('hidden'); });
     v.addEventListener('ended', () => this.onEnded());
     v.addEventListener('loadedmetadata', () => { if (this.resumeAt && !this.live) { try { v.currentTime = this.resumeAt; } catch (x) { } this.resumeAt = 0; } });
-    v.addEventListener('error', () => { if (!this.it || !v.getAttribute('src') && !this.hls && !this.mts) return; const c = this.cands && this.cands[this.ci]; if (c && c.e === 'native') this.broken(); });
+    v.addEventListener('error', () => { if (!this.it || !v.getAttribute('src') && !this.hls && !this.mts) return; const c = this.cands && this.cands[this.ci]; if (c && c.e === 'native') { const er = v.error; this.note(er ? ({ 2: 'nätverksfel', 3: 'kunde inte avkoda', 4: 'formatet stöds inte eller adressen nekades' }[er.code] || 'fel ' + er.code) : 'okänt fel'); this.broken(); } });
     $('.p-items', e).addEventListener('click', ev => { const t = ev.target.closest('.p-it'); if (t) { this.lf = +t.dataset.i; this.listKey('ok'); } });
     e.addEventListener('click', ev => { if (this.it && !ev.target.closest('[data-f], .p-list, .p-err')) { if (this.listOn) this.toggleList(false); else if (this.uiOn) this.hideUI(); else this.showUI(); } });
     e.addEventListener('mousemove', () => { if (!this.listOn && !this.errOn && this.it) this.showUI(); });
@@ -1104,7 +1104,7 @@ const Player = {
     pushLayer(this); clearInterval(this.tk); this.tk = setInterval(() => this.tick(), 500); this.load(it, opt && opt.resume);
   },
   load(it, resume) {
-    this.teardown(); this.it = it; this.live = it.t === 'l'; this.started = false; this.retries = 0; this.rec = 0; this.lastSave = 0;
+    this.teardown(); this.it = it; this.live = it.t === 'l'; this.started = false; this.retries = 0; this.rec = 0; this.lastSave = 0; this.log = [];
     this.setErr(null); this.toggleList(false); $('.p-spin', this.el).classList.remove('hidden');
     this.resumeAt = resume && progress[it.k] ? progress[it.k].p : 0;
     this.paint(); ensureEpg(it);
@@ -1115,23 +1115,24 @@ const Player = {
   tryCand() {
     const c = this.cands[this.ci]; if (!c) return this.setErr('Strömmen gick inte att spela.');
     this.stopEngines(); const v = this.v, tok = ++this.tok, url = px(c.u, true), next = () => { if (tok === this.tok) this.nextCand(); };
-    clearTimeout(this.wd); this.wd = setTimeout(() => { if (tok === this.tok && !this.started) this.nextCand(); }, this.live ? 15000 : 30000);
+    clearTimeout(this.wd); this.wd = setTimeout(() => { if (tok === this.tok && !this.started) { this.note('ingen bild inom tidsgränsen'); this.nextCand(); } }, this.live ? 15000 : 30000);
     if (c.e === 'hls') {
       loadScript(HLS_URL).then(() => {
-        if (tok !== this.tok) return; if (!window.Hls || !Hls.isSupported()) return next();
+        if (tok !== this.tok) return; if (!window.Hls || !Hls.isSupported()) { this.note('stöds inte här'); return next(); }
         const h = this.hls = new Hls({ backBufferLength: 30, maxBufferLength: 20, startPosition: this.resumeAt && !this.live ? this.resumeAt : -1 });
-        h.on(Hls.Events.ERROR, (_, d) => { if (!d.fatal || tok !== this.tok) return; if (d.type === Hls.ErrorTypes.MEDIA_ERROR && !this.rec) { this.rec = 1; h.recoverMediaError(); } else this.broken(); });
+        h.on(Hls.Events.ERROR, (_, d) => { if (!d.fatal || tok !== this.tok) return; if (d.type === Hls.ErrorTypes.MEDIA_ERROR && !this.rec) { this.rec = 1; h.recoverMediaError(); } else { this.note(d.details + (d.response && d.response.code ? ' (svar ' + d.response.code + ')' : '')); this.broken(); } });
         h.loadSource(url); h.attachMedia(v); const p = v.play(); p && p.catch(() => { });
-      }).catch(next);
+      }).catch(() => { if (tok === this.tok) { this.note('kunde inte ladda hls.js'); this.nextCand(); } });
     } else if (c.e === 'mpegts') {
       loadScript(MPEGTS_URL).then(() => {
-        if (tok !== this.tok) return; if (!window.mpegts || !mpegts.isSupported()) return next();
+        if (tok !== this.tok) return; if (!window.mpegts || !mpegts.isSupported()) { this.note('stöds inte här'); return next(); }
         const m = this.mts = mpegts.createPlayer({ type: 'mpegts', isLive: true, url }, { enableWorker: false, liveBufferLatencyChasing: true });
-        m.on(mpegts.Events.ERROR, () => { if (tok === this.tok) this.broken(); });
+        m.on(mpegts.Events.ERROR, (t, d, i) => { if (tok === this.tok) { this.note(String(d || t) + (i && i.code ? ' (svar ' + i.code + ')' : '')); this.broken(); } });
         m.attachMediaElement(v); m.load(); const p = m.play(); p && p.catch && p.catch(() => { });
-      }).catch(next);
+      }).catch(() => { if (tok === this.tok) { this.note('kunde inte ladda mpegts.js'); this.nextCand(); } });
     } else { v.src = url; v.load(); const p = v.play(); p && p.catch(() => { }); }
   },
+  note(m) { const c = this.cands && this.cands[this.ci]; if (!c) return; const ext = (/\.(\w{2,4})$/.exec(c.u.split('?')[0]) || [])[1] || '?'; this.log.push({ native: 'TV:ns spelare', hls: 'hls.js', mpegts: 'mpegts.js' }[c.e] + ' · ' + ext + (cfg.proxy && cfg.proxyStreams ? ' · via proxy' : ' · direkt') + ': ' + m); },
   nextCand() { this.ci++; this.started = false; this.tryCand(); },
   broken() { if (this.started && this.live && this.retries < 3) { this.retries++; this.started = false; const tok = this.tok; $('.p-spin', this.el).classList.remove('hidden'); setTimeout(() => { if (tok === this.tok && this.it) this.tryCand(); }, 1500); } else if (this.started) this.setErr('Strömmen bröts.'); else this.nextCand(); },
   stopEngines() {
@@ -1152,7 +1153,7 @@ const Player = {
   setErr(msg) {
     const b = $('.p-err', this.el); this.errOn = !!msg; b.classList.toggle('hidden', !msg); if (!msg) return;
     $('.p-spin', this.el).classList.add('hidden'); this.hideUI();
-    b.innerHTML = '<div class="dlg"><h2>' + esc(msg) + '</h2><p>' + esc(this.it.full || this.it.name) + '</p><p>Kanalen kan ligga nere hos leverantören. Om inget alls går att spela blockerar webbläsaren troligen strömmen: slå då på ”Strömmar via proxy” eller byt spelarmotor under Inställningar.</p><div class="acts"></div></div>';
+    b.innerHTML = '<div class="dlg"><h2>' + esc(msg) + '</h2><p>' + esc(this.it.full || this.it.name) + '</p><p>Kanalen kan ligga nere hos leverantören. Om inget alls går att spela blockerar webbläsaren troligen strömmen: slå då på ”Strömmar via proxy” eller byt spelarmotor under Inställningar.</p>' + (this.log && this.log.length ? '<div class="mono">' + this.log.map(esc).join('<br>') + '</div>' : '') + '<div class="acts"></div></div>';
     const a = $('.acts', b); a.appendChild(fbtn('Försök igen', () => this.load(this.it), 'pri foc')); a.appendChild(fbtn('Stäng', () => this.close()));
   },
   /* ---- overlay ---- */
