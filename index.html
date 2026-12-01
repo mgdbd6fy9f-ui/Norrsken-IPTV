@@ -1,0 +1,1288 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Norrsken – IPTV-spelare</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html{font-size:calc(100vw / 192);background:#07090c;color:#f3f4f6;overflow:hidden;height:100%}
+body{font-family:'Outfit',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;font-size:2.2rem;line-height:1.35;height:100%;overflow:hidden;-webkit-font-smoothing:antialiased;user-select:none;cursor:default}
+:root{--bg:#07090c;--s1:#12161c;--s2:#1b2129;--s3:#27303b;--tx:#f3f4f6;--mu:#9aa5b1;--di:#6b7684;--ac:#42e6a4;--ac2:#5fb0ff;--ac3:#b58cff;--grad:linear-gradient(100deg,#42e6a4,#5fb0ff 55%,#b58cff)}
+#app{position:fixed;inset:0;overflow:hidden;background:var(--bg)}
+.layer{position:absolute;inset:0;overflow:hidden}
+.hidden{display:none!important}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+
+/* ---------- nav ---------- */
+#nav{position:absolute;left:0;right:0;top:0;height:10rem;z-index:20;display:flex;align-items:center;padding:0 6rem;background:linear-gradient(#07090cf2,#07090c99 60%,transparent)}
+.brand{display:flex;align-items:center;gap:1.2rem;font-weight:700;font-size:3rem;letter-spacing:.02em;margin-right:5rem}
+.brand svg{width:4.4rem;height:4.4rem}
+.brand b{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;font-weight:700}
+#tabs{display:flex;gap:.6rem;flex:1}
+.tab{padding:.9rem 2.2rem;border-radius:5rem;font-size:2.3rem;font-weight:500;color:var(--mu);transition:color .15s,background .15s,transform .15s;white-space:nowrap}
+.tab.on{color:#fff}
+.tab.on::after{content:'';display:block;height:.35rem;border-radius:1rem;background:var(--grad);margin-top:.3rem}
+#nav.z .tab.foc{background:#fff;color:#0b0d10;transform:scale(1.06)}
+#nav.z .tab.foc::after{visibility:hidden}
+#clock{font-size:2.3rem;color:var(--mu);font-variant-numeric:tabular-nums}
+#views{position:absolute;inset:0}
+.view{position:absolute;inset:0;overflow:hidden}
+
+/* ---------- hero ---------- */
+.hero{position:absolute;left:0;right:0;top:0;height:54rem;overflow:hidden}
+.h-bg{position:absolute;inset:0;background:radial-gradient(90rem 50rem at 78% 20%,hsl(var(--h,200) 55% 24%),transparent 70%),radial-gradient(60rem 40rem at 100% 90%,hsl(calc(var(--h,200) + 60) 50% 16%),transparent 70%),#07090c;transition:opacity .4s}
+.h-img{position:absolute;right:0;top:0;width:62%;height:100%;object-fit:cover;opacity:.0;transition:opacity .5s}
+.h-img.ld{opacity:.85}
+.h-logo{position:absolute;right:12rem;top:14rem;width:44rem;height:25rem;object-fit:contain;opacity:0;transition:opacity .4s;filter:drop-shadow(0 1rem 3rem #000a)}
+.h-logo.ld{opacity:1}
+.h-shade{position:absolute;inset:0;background:linear-gradient(90deg,#07090c 0%,#07090cf0 30%,#07090c80 55%,transparent 80%),linear-gradient(0deg,#07090c 0%,transparent 35%)}
+.h-in{position:absolute;left:6rem;top:12.5rem;width:92rem}
+.h-kick{font-size:1.9rem;font-weight:600;letter-spacing:.18em;text-transform:uppercase;color:var(--ac);margin-bottom:.8rem;display:flex;align-items:center;gap:1.2rem}
+.live-dot{display:inline-block;width:1.2rem;height:1.2rem;border-radius:50%;background:#ff4d5e;box-shadow:0 0 1.2rem #ff4d5e}
+.h-in h1{font-size:6.4rem;line-height:1.05;font-weight:700;letter-spacing:-.01em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;padding-bottom:.4rem}
+.h-meta{display:flex;flex-wrap:wrap;gap:1.6rem;align-items:center;font-size:2.2rem;color:var(--mu);margin-top:1.4rem}
+.h-meta b{color:#fff;font-weight:600}
+.pill{border:.15rem solid #ffffff40;border-radius:.8rem;padding:.1rem 1rem;font-size:1.8rem;color:#e6e9ee}
+.star{color:#ffd166}
+.h-desc{margin-top:1.6rem;font-size:2.3rem;color:#d2d7de;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;max-width:84rem}
+.h-now{margin-top:1.6rem;font-size:2.8rem;font-weight:600}
+.h-next{margin-top:1.2rem;font-size:2.1rem;color:var(--mu)}
+.bar{height:.6rem;border-radius:1rem;background:#ffffff26;overflow:hidden;margin-top:1.4rem;width:56rem}
+.bar i{display:block;height:100%;background:var(--grad);border-radius:1rem}
+
+/* ---------- rows ---------- */
+.rows-clip{position:absolute;left:0;right:0;top:50rem;bottom:0;overflow:hidden}
+.rv.nohero .rows-clip{top:0}
+.rows-in{position:absolute;left:0;right:0;top:0;transition:transform .28s cubic-bezier(.2,.7,.2,1);will-change:transform}
+.row{position:absolute;left:0;right:0}
+.row h3{height:5.6rem;padding:1rem 6rem 0;font-size:2.6rem;font-weight:600;color:#e9ecf0;white-space:nowrap;transition:opacity .2s}
+.row h3 span{font-size:1.9rem;font-weight:400;color:var(--di);margin-left:1.4rem}
+.row.dim h3{opacity:.55}
+.track{position:relative;margin-left:6rem;height:100%;transition:transform .28s cubic-bezier(.2,.7,.2,1);will-change:transform}
+.card{position:absolute;top:0;border-radius:1.2rem;overflow:hidden;background:var(--s1);transition:transform .18s,box-shadow .18s,outline-color .18s;outline:.4rem solid transparent;outline-offset:.3rem}
+.card.ch{width:30rem;height:17rem}
+.card.po{width:20rem;height:30rem}
+.card.wide{width:34rem;height:19rem}
+.rv.z .card.foc,.grid-res .card.foc{transform:scale(1.07);outline-color:#fff;box-shadow:0 2rem 5rem #000c;z-index:3}
+.ph{position:absolute;inset:0;background:linear-gradient(140deg,hsl(var(--h) 46% 26%),hsl(calc(var(--h) + 50) 50% 11%));display:flex;align-items:center;justify-content:center;padding:1.6rem;text-align:center}
+.ph span{font-weight:700;font-size:2.4rem;line-height:1.15;color:#ffffffe6;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;text-shadow:0 .2rem 1rem #0006}
+.card.ch .ph{align-items:flex-start;padding-top:2.6rem}
+.card.ch .ph span{font-size:5.4rem;letter-spacing:.06em;color:#ffffff59;-webkit-line-clamp:1}
+.card img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.card.ch img{object-fit:contain;padding:2.2rem 5rem 6.2rem;background:linear-gradient(140deg,#1d242d,#0e1217)}
+.c-lab{position:absolute;left:0;right:0;bottom:0;padding:2.4rem 1.4rem 1rem;background:linear-gradient(transparent,#000d 55%);font-size:1.8rem}
+.c-lab b{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.c-lab em{display:block;font-style:normal;color:var(--mu);font-size:1.6rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:2.1rem}
+.c-prog{position:absolute;left:0;right:0;bottom:0;height:.5rem;background:#ffffff30}
+.c-prog i{display:block;height:100%;background:var(--grad)}
+.c-fav{position:absolute;right:1rem;top:.8rem;font-size:2.2rem;color:#ffd166;text-shadow:0 .2rem .6rem #000;z-index:2}
+.c-rate{position:absolute;left:1rem;top:1rem;background:#000a;border-radius:.6rem;padding:.1rem .8rem;font-size:1.6rem;z-index:2}
+.row-chips .track{display:flex;gap:1.2rem;align-items:center;height:6.4rem}
+.chip{flex:none;padding:1rem 2.6rem;border-radius:5rem;background:var(--s2);font-size:2.1rem;color:#d7dce3;white-space:nowrap;transition:transform .15s,background .15s,color .15s}
+.rv.z .chip.foc{background:#fff;color:#0b0d10;transform:scale(1.07);font-weight:600}
+.empty{position:absolute;left:6rem;top:16rem;width:90rem;color:var(--mu);font-size:2.6rem}
+.empty h2{color:#fff;font-size:4.6rem;margin-bottom:1.6rem}
+
+/* ---------- generic focus ---------- */
+.btn{display:inline-flex;align-items:center;gap:1.2rem;padding:1.5rem 3.4rem;border-radius:1rem;background:#ffffff1f;font-size:2.4rem;font-weight:600;white-space:nowrap;transition:transform .15s,background .15s,color .15s}
+.btn.pri{background:#ffffff38}
+.foc.btn,.z .foc.btn{background:#fff;color:#0b0d10;transform:scale(1.05)}
+.hint{position:absolute;right:6rem;bottom:3rem;font-size:1.8rem;color:var(--di);display:flex;gap:3rem;z-index:5}
+.hint i{font-style:normal;display:inline-block;width:1.6rem;height:1.6rem;border-radius:50%;margin-right:.8rem;vertical-align:-.1rem}
+
+/* ---------- welcome ---------- */
+.welcome{position:absolute;inset:0;background:radial-gradient(110rem 70rem at 80% 10%,#17443f,transparent 70%),radial-gradient(90rem 60rem at 10% 100%,#2a2356,transparent 70%),#07090c;display:flex;flex-direction:column;justify-content:center;padding:0 14rem}
+.welcome h1{font-size:9rem;line-height:1;font-weight:700;letter-spacing:-.02em;max-width:120rem}
+.welcome h1 b{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.welcome p{font-size:2.8rem;color:#cfd5dc;max-width:100rem;margin:3rem 0 5rem}
+.welcome .acts{display:flex;gap:2.4rem}
+
+/* ---------- details ---------- */
+#details{background:#07090c;z-index:40}
+.d-bg{position:absolute;inset:0}
+.d-in{position:absolute;left:8rem;top:9rem;width:120rem;bottom:0;display:flex;flex-direction:column}
+.d-in>*{flex:none}
+.d-in h1,.d-plot,.d-crew{max-width:98rem}
+.d-in h1{font-size:7rem;line-height:1.05;font-weight:700;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.d-plot{margin-top:2rem;font-size:2.4rem;color:#d2d7de;display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden}
+.d-crew{margin-top:1.4rem;font-size:2rem;color:var(--mu);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.d-acts{display:flex;gap:1.8rem;margin-top:3.4rem}
+.d-poster{position:absolute;right:10rem;top:11rem;width:40rem;height:60rem;border-radius:1.6rem;overflow:hidden;box-shadow:0 3rem 8rem #000c}
+.d-poster img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.d-poster .ph span{font-size:4rem}
+.seasons{display:flex;gap:1.2rem;margin-top:3rem;overflow:hidden;width:118rem;flex-wrap:nowrap}
+.seasons .chip.foc{background:#fff;color:#0b0d10}
+.seasons .chip.on{outline:.25rem solid var(--ac)}
+.d-in .eps{margin-top:1.4rem;width:118rem;flex:1;min-height:0;overflow:hidden;padding:1rem}
+.ep{display:flex;gap:2.4rem;align-items:center;padding:1.4rem 2.4rem;border-radius:1.2rem;margin-bottom:.8rem;background:#ffffff0d;position:relative;overflow:hidden}
+.ep .n{font-size:3rem;font-weight:700;color:var(--di);width:5rem;text-align:center;flex:none}
+.ep .t{flex:1;min-width:0}
+.ep .t b{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ep .t em{display:block;font-style:normal;font-size:1.8rem;color:var(--mu);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ep .dd{color:var(--mu);font-size:1.9rem;flex:none}
+.ep.foc{background:#fff;color:#0b0d10}
+.ep.foc .n,.ep.foc .t em,.ep.foc .dd{color:#3a424d}
+.ep .c-prog{height:.4rem}
+
+/* ---------- modal ---------- */
+.modal{z-index:80;background:#000000b3;display:flex;align-items:center;justify-content:center}
+.dlg{background:var(--s1);border:.1rem solid #ffffff1a;border-radius:2rem;padding:4.4rem 5rem;min-width:70rem;max-width:130rem;box-shadow:0 4rem 12rem #000}
+.dlg h2{font-size:3.8rem;font-weight:700;margin-bottom:1.4rem}
+.dlg p{color:#cfd5dc;font-size:2.3rem;margin-bottom:1rem;white-space:pre-line;word-break:break-word}
+.dlg .acts{display:flex;gap:1.6rem;margin-top:3rem;flex-wrap:wrap}
+.dlg .mono{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:1.7rem;background:#0008;border-radius:1rem;padding:1.6rem;user-select:text;max-height:22rem;overflow:auto;color:#bfe9d6}
+.plist{max-height:62rem;overflow:hidden;margin-top:1rem;width:80rem;padding:.6rem}
+.pitem{padding:1.3rem 2.2rem;border-radius:1rem;font-size:2.3rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pitem.on{color:var(--ac)}
+.pitem.foc{background:#fff;color:#0b0d10}
+
+/* ---------- on-screen keyboard ---------- */
+.osk-val{display:flex;align-items:center;min-height:6.4rem;background:#0009;border-radius:1.2rem;padding:1rem 2rem;font-size:2.6rem;margin:1.6rem 0 2.4rem;border:.2rem solid #ffffff26;overflow:hidden}
+.osk-val input{flex:1;background:none;border:0;outline:0;color:#fff;font:inherit;user-select:text;min-width:0}
+.keys{display:grid;grid-template-columns:repeat(11,7.6rem);gap:.8rem}
+.key{height:6.4rem;border-radius:1rem;background:var(--s3);font-size:2.6rem;display:flex;align-items:center;justify-content:center;font-weight:500}
+.key.w2{grid-column:span 2;font-size:2rem}.key.w3{grid-column:span 3;font-size:2rem}
+.key.foc{background:#fff;color:#0b0d10;transform:scale(1.08)}
+.key.ok{background:var(--ac);color:#062016;font-weight:700}
+
+/* ---------- search ---------- */
+.search{display:flex}
+.s-left{width:58rem;padding:13rem 0 0 6rem;flex:none}
+.s-q{font-size:3.4rem;font-weight:600;min-height:6rem;border-bottom:.3rem solid #ffffff33;padding-bottom:1rem;margin-bottom:2.6rem;white-space:nowrap;overflow:hidden;width:48rem}
+.s-q.ph0{color:var(--di);font-weight:400}
+.s-q i{display:inline-block;width:.3rem;height:3.4rem;background:var(--ac);vertical-align:-.5rem;margin-left:.3rem;animation:bl 1s steps(2) infinite}
+@keyframes bl{50%{opacity:0}}
+.s-keys{display:grid;grid-template-columns:repeat(6,7.4rem);gap:.8rem}
+.s-keys .key.w3{grid-column:span 3}
+.s-right{position:relative;flex:1;margin-top:11rem;overflow:hidden}
+
+/* ---------- settings ---------- */
+.settings{padding:13rem 6rem 0;display:flex;gap:6rem}
+.set-col{width:86rem}
+.set-col h2{font-size:3.2rem;margin-bottom:1.6rem;font-weight:700}
+.set-col h2:not(:first-child){margin-top:3.4rem}
+.fld{display:flex;align-items:center;gap:2rem;padding:1.4rem 2.2rem;border-radius:1.2rem;background:#ffffff0d;margin-bottom:.9rem;transition:transform .12s}
+.fld label{width:24rem;color:var(--mu);font-size:2.1rem;flex:none}
+.fld span{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:2.2rem}
+.fld span.e{color:var(--di)}
+.fld.foc{background:#fff;color:#0b0d10;transform:scale(1.02)}
+.fld.foc label,.fld.foc span.e{color:#48515c}
+.set-acts{display:flex;gap:1.4rem;flex-wrap:wrap;margin-top:1.6rem}
+.set-note{color:var(--mu);font-size:1.95rem;margin-top:1.4rem;max-width:84rem}
+.set-note b{color:#e6e9ee}
+
+/* ---------- guide ---------- */
+.guide .g-info{position:absolute;left:6rem;top:11rem;right:6rem;height:21rem}
+.g-info h2{font-size:4.2rem;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:130rem}
+.g-info .m{color:var(--mu);margin-top:.6rem;font-size:2.2rem}
+.g-info .m b{color:var(--ac);font-weight:600}
+.g-info p{margin-top:1rem;color:#d2d7de;font-size:2.1rem;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;max-width:130rem}
+.g-pick{position:absolute;right:6rem;top:11.4rem}
+.g-head{position:absolute;left:42rem;right:0;top:33rem;height:4.4rem;overflow:hidden;color:var(--mu);font-size:1.9rem;font-variant-numeric:tabular-nums}
+.g-head span{position:absolute;top:.6rem;padding-left:1rem;border-left:.15rem solid #ffffff26;height:3rem}
+.g-body{position:absolute;left:0;right:0;top:37.4rem;bottom:0;overflow:hidden}
+.g-rows{position:absolute;left:0;right:0;top:0;transition:transform .2s}
+.g-row{position:absolute;left:0;right:0;height:8.2rem}
+.g-ch{position:absolute;left:6rem;width:34.5rem;height:7.4rem;background:var(--s1);border-radius:1rem;display:flex;align-items:center;gap:1.4rem;padding:0 1.6rem;font-size:2rem;font-weight:600;z-index:2}
+.g-ch img{width:6.4rem;height:4.4rem;object-fit:contain;flex:none}
+.g-ch b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+.g-line{position:absolute;left:42rem;right:0;height:7.4rem;overflow:hidden}
+.g-p{position:absolute;top:0;height:7.4rem;background:var(--s2);border-radius:1rem;padding:.9rem 1.4rem;overflow:hidden;font-size:1.9rem;border-left:.3rem solid #07090c}
+.g-p b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+.g-p em{display:block;font-style:normal;color:var(--mu);font-size:1.6rem;white-space:nowrap;overflow:hidden}
+.g-p.cur{background:#24303d}
+.guide.z .g-p.foc{background:#fff;color:#0b0d10}
+.guide.z .g-p.foc em{color:#48515c}
+.g-nowl{position:absolute;top:33rem;bottom:0;width:.3rem;background:#ff4d5e;z-index:3;box-shadow:0 0 1rem #ff4d5e}
+
+/* ---------- player ---------- */
+#player{z-index:60;background:#000}
+#video{position:absolute;inset:0;width:100%;height:100%;background:#000;object-fit:contain}
+#demostage{position:absolute;inset:0;background:radial-gradient(80rem 60rem at 30% 30%,hsl(var(--h,200) 60% 30%),transparent 70%),radial-gradient(90rem 70rem at 80% 80%,hsl(calc(var(--h,200) + 80) 60% 24%),transparent 70%),#05070a;display:flex;flex-direction:column;align-items:center;justify-content:center;animation:hue 16s linear infinite}
+@keyframes hue{50%{filter:hue-rotate(40deg) brightness(1.15)}}
+#demostage b{font-size:8rem;font-weight:700;text-align:center;max-width:140rem}
+#demostage span{margin-top:2rem;color:#ffffffb0;font-size:2.4rem;letter-spacing:.2em;text-transform:uppercase}
+.p-ui{position:absolute;inset:0;opacity:0;transition:opacity .25s;pointer-events:none}
+.p-ui.show{opacity:1;pointer-events:auto}
+.p-top{position:absolute;left:0;right:0;top:0;height:26rem;background:linear-gradient(#000d,transparent);padding:5rem 6rem}
+.p-top .k{font-size:1.9rem;letter-spacing:.18em;text-transform:uppercase;color:var(--ac);font-weight:600;display:flex;gap:1.2rem;align-items:center}
+.p-top h2{font-size:5rem;font-weight:700;margin-top:.4rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.p-bot{position:absolute;left:0;right:0;bottom:0;padding:14rem 6rem 5rem;background:linear-gradient(transparent,#000e 60%)}
+.p-now{font-size:3rem;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.p-next{color:var(--mu);font-size:2.1rem;margin-top:.4rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.p-seek{display:flex;align-items:center;gap:2rem;margin:2rem 0 2.4rem;font-variant-numeric:tabular-nums;font-size:2.1rem;color:#dfe3e8}
+.p-seek .bar{flex:1;width:auto;margin:0;height:.8rem}
+.p-btns{display:flex;gap:1.4rem;align-items:center}
+.p-btns .btn{padding:1.3rem 2.6rem;font-size:2.2rem}
+.p-btns .sp{flex:1}
+.p-spin{position:absolute;left:50%;top:50%;width:9rem;height:9rem;margin:-4.5rem;border-radius:50%;border:.7rem solid #ffffff26;border-top-color:var(--ac);animation:sp 1s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.p-err{position:absolute;inset:0;background:#000c;display:flex;align-items:center;justify-content:center}
+.p-seekflash{position:absolute;left:50%;top:44%;transform:translateX(-50%);font-size:5rem;font-weight:700;background:#000a;padding:1.4rem 4rem;border-radius:2rem;font-variant-numeric:tabular-nums}
+.p-list{position:absolute;left:0;top:0;bottom:0;width:62rem;background:linear-gradient(90deg,#07090cfa 70%,#07090ce0);padding:5rem 3rem 0 5rem;transform:translateX(-100%);transition:transform .25s;z-index:5}
+.p-list.show{transform:none}
+.p-list h3{font-size:3rem;margin-bottom:2rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.p-items{position:relative;height:90rem;overflow:hidden}
+.p-it{position:absolute;left:0;right:0;height:8.6rem;border-radius:1.2rem;padding:1.2rem 1.8rem;display:flex;gap:1.6rem;align-items:center}
+.p-it img{width:7rem;height:5rem;object-fit:contain;flex:none}
+.p-it .ix{width:7rem;height:5rem;flex:none;border-radius:.8rem;background:var(--s3);display:flex;align-items:center;justify-content:center;font-weight:700;color:var(--mu);font-size:1.8rem}
+.p-it div{min-width:0;flex:1}
+.p-it b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+.p-it em{display:block;font-style:normal;font-size:1.7rem;color:var(--mu);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.p-it.on b{color:var(--ac)}
+.p-it.foc{background:#fff;color:#0b0d10}
+.p-it.foc b{color:#0b0d10}.p-it.foc em{color:#48515c}
+
+/* ---------- misc ---------- */
+#toasts{position:absolute;left:50%;bottom:6rem;transform:translateX(-50%);z-index:100;display:flex;flex-direction:column;gap:1rem;align-items:center;pointer-events:none}
+.toast{background:#fffffff2;color:#0b0d10;padding:1.2rem 3rem;border-radius:5rem;font-size:2.1rem;font-weight:600;box-shadow:0 1rem 4rem #000a;animation:tin .25s}
+@keyframes tin{from{opacity:0;transform:translateY(2rem)}}
+.loading{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3rem;color:var(--mu);background:var(--bg);z-index:30}
+.loading .p-spin{position:static;margin:0}
+
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="main" class="layer hidden">
+    <div id="views"></div>
+    <header id="nav">
+      <div class="brand"><svg viewBox="0 0 44 44" fill="none"><defs><linearGradient id="lg" x1="0" y1="0" x2="44" y2="44"><stop stop-color="#42e6a4"/><stop offset=".55" stop-color="#5fb0ff"/><stop offset="1" stop-color="#b58cff"/></linearGradient></defs><path d="M5 31c5-15 12-22 17-22s7 6 10 12 5 8 8 8" stroke="url(#lg)" stroke-width="4.5" stroke-linecap="round"/><path d="M9 37c4-9 9-14 13-14s6 4 8 7" stroke="url(#lg)" stroke-width="3.2" stroke-linecap="round" opacity=".55"/></svg><b>Norrsken</b></div>
+      <nav id="tabs"></nav>
+      <div id="clock"></div>
+    </header>
+  </div>
+  <div id="details" class="layer hidden"></div>
+  <div id="player" class="layer hidden"></div>
+  <div id="welcome" class="layer hidden"></div>
+  <div id="loading" class="loading"><div class="p-spin"></div><span>Startar …</span></div>
+  <div id="toasts"></div>
+</div>
+<script>
+'use strict';
+/* ================= helpers ================= */
+const $ = (s, r) => (r || document).querySelector(s);
+const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+function el(tag, cls, html) { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
+function hash(s) { let h = 5381; s = String(s); for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return h >>> 0; }
+const hue = it => hash(it.name || it.k || '') % 360;
+const now = () => Date.now() / 1000;
+const pad2 = n => String(n).padStart(2, '0');
+function hm(t) { const d = new Date(t * 1000); return pad2(d.getHours()) + ':' + pad2(d.getMinutes()); }
+function dur(s) { s = Math.max(0, Math.floor(s || 0)); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return (h ? h + ':' + pad2(m) : m) + ':' + pad2(x); }
+const mins = s => Math.max(1, Math.round(s / 60)) + ' min';
+const safeUrl = u => (typeof u === 'string' && /^https?:\/\//i.test(u)) ? u : '';
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const bus = { m: {}, on(e, f) { (this.m[e] = this.m[e] || []).push(f); }, emit(e, a) { (this.m[e] || []).forEach(f => { try { f(a); } catch (x) { console.error(x); } }); } };
+function toast(msg, ms) { const t = el('div', 'toast', esc(msg)); $('#toasts').appendChild(t); setTimeout(() => t.remove(), ms || 2800); }
+function loadScript(src) {
+  loadScript.c = loadScript.c || {};
+  return loadScript.c[src] || (loadScript.c[src] = new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => { delete loadScript.c[src]; rej(new Error('Kunde inte ladda ' + src)); }; document.head.appendChild(s); }));
+}
+
+/* ================= storage ================= */
+const LS = {
+  get(k, d) { try { const v = localStorage.getItem('ns.' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem('ns.' + k, JSON.stringify(v)); } catch (e) { } }
+};
+const IDB = {
+  db: null,
+  open() {
+    return this.db || (this.db = new Promise(res => {
+      try { const r = indexedDB.open('norrsken', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => res(r.result); r.onerror = () => res(null); } catch (e) { res(null); }
+    }));
+  },
+  async get(k) { const db = await this.open(); if (!db) return; return new Promise(res => { try { const q = db.transaction('kv').objectStore('kv').get(k); q.onsuccess = () => res(q.result); q.onerror = () => res(); } catch (e) { res(); } }); },
+  async set(k, v) { const db = await this.open(); if (!db) return; return new Promise(res => { try { const tx = db.transaction('kv', 'readwrite'); tx.objectStore('kv').put(v, k); tx.oncomplete = () => res(true); tx.onerror = tx.onabort = () => res(false); } catch (e) { res(false); } }); }
+};
+
+const CFG0 = { host: '', user: '', pass: '', m3u: '', epg: '', proxy: '', proxyStreams: false, engine: 'auto' };
+let cfg = Object.assign({}, CFG0, LS.get('cfg', {}));
+let demo = false;
+let favs = LS.get('favs', {});
+let recents = LS.get('recents', []);
+let progress = LS.get('progress', {});
+const saveCfg = () => LS.set('cfg', cfg);
+const hasXtream = () => !!(cfg.host && cfg.user && cfg.pass);
+const hasSource = () => hasXtream() || !!cfg.m3u;
+const srcSig = () => 'cat:' + hash([cfg.host, cfg.user, cfg.m3u].join('|'));
+
+function isFav(it) { return !!favs[it.k]; }
+function toggleFav(it) {
+  if (!it || !it.k || it.t === 'e') return;
+  if (favs[it.k]) delete favs[it.k]; else favs[it.k] = Date.now();
+  LS.set('favs', favs); toast(favs[it.k] ? '★ Tillagd i favoriter' : 'Borttagen från favoriter'); bus.emit('favs');
+}
+function addRecent(it) { recents = recents.filter(r => r.k !== it.k); recents.unshift({ k: it.k, t: Date.now() }); recents = recents.slice(0, 30); LS.set('recents', recents); }
+function saveProgress(it, pos, total) {
+  if (!it || !total || !isFinite(total) || total < 60) return;
+  const e = progress[it.k] || {};
+  e.p = Math.floor(pos); e.d = Math.floor(total); e.t = Date.now();
+  e.it = { k: it.k, t: it.t, id: it.id, ext: it.ext, url: it.url, name: it.full || it.name, logo: it.logo || it.sLogo || '', sk: it.sk };
+  progress[it.k] = e;
+  const keys = Object.keys(progress); if (keys.length > 300) { keys.sort((a, b) => progress[a].t - progress[b].t).slice(0, keys.length - 300).forEach(k => delete progress[k]); }
+  LS.set('progress', progress);
+}
+const progFrac = k => { const e = progress[k]; return e && e.d ? e.p / e.d : 0; };
+
+/* ================= catalog ================= */
+let cat = { live: { cats: [], items: [] }, vod: { cats: [], items: [] }, series: { cats: [], items: [] }, ts: 0 };
+const byKey = new Map();
+const groups = { live: new Map(), vod: new Map(), series: new Map() };
+let searchIdx = null;
+function indexCatalog() {
+  byKey.clear(); searchIdx = null;
+  for (const t of ['live', 'vod', 'series']) {
+    const g = new Map(), sec = cat[t];
+    for (const c of sec.cats) g.set(String(c.id), []);
+    for (const it of sec.items) {
+      byKey.set(it.k, it);
+      let a = g.get(String(it.cat));
+      if (!a) { a = []; g.set(String(it.cat), a); sec.cats.push({ id: String(it.cat), name: it.cat ? String(it.cat) : 'Övrigt' }); }
+      a.push(it);
+    }
+    sec.cats = sec.cats.filter(c => (g.get(String(c.id)) || []).length);
+    groups[t] = g;
+  }
+}
+const catName = (t, id) => { const c = cat[t].cats.find(c => String(c.id) === String(id)); return c ? c.name : ''; };
+
+/* ================= network ================= */
+function proxyBase() { let p = (cfg.proxy || '').trim(); if (!p) return ''; if (!/^https?:\/\//i.test(p)) p = 'https://' + p; if (!/[?&]url=$/.test(p)) p = p.replace(/\/+$/, '') + '/?url='; return p; }
+function px(url, isStream) { const p = proxyBase(); if (!p || (isStream && !cfg.proxyStreams)) return url; return p + encodeURIComponent(url); }
+function netErr(e) {
+  if (e && e.name === 'TypeError') return 'Kunde inte nå servern. Antingen är adressen fel, eller så blockerar webbläsaren anropet (CORS, eller http-adress på en https-sida). Lägg in en proxy under Inställningar.';
+  return (e && e.message) || String(e);
+}
+async function getJSON(url) {
+  const r = await fetch(px(url)); if (!r.ok) throw new Error('Servern svarade ' + r.status);
+  const t = await r.text(); try { return JSON.parse(t); } catch (e) { throw new Error('Servern svarade inte med giltig data (fel uppgifter?).'); }
+}
+const arr = v => Array.isArray(v) ? v : (v && typeof v === 'object' ? Object.values(v) : []);
+
+/* ---- Xtream ---- */
+function xHost() { let h = (cfg.host || '').trim(); if (!h) return ''; if (!/^https?:\/\//i.test(h)) h = 'http://' + h; return h.replace(/\/(player_api|get|xmltv)\.php.*$/i, '').replace(/\/+$/, ''); }
+const xCred = () => encodeURIComponent(cfg.user) + '/' + encodeURIComponent(cfg.pass);
+const xApi = a => xHost() + '/player_api.php?username=' + encodeURIComponent(cfg.user) + '&password=' + encodeURIComponent(cfg.pass) + (a ? '&action=' + a : '');
+const yearOf = s => { const m = /\b(19|20)\d{2}\b/.exec(String(s || '')); return m ? m[0] : ''; };
+async function xLoad(type) {
+  if (type === 'live') {
+    const [c, s] = await Promise.all([getJSON(xApi('get_live_categories')), getJSON(xApi('get_live_streams'))]);
+    if (!Array.isArray(s)) throw new Error('Inloggningen nekades. Kontrollera server, användarnamn och lösenord.');
+    return { cats: arr(c).map(x => ({ id: String(x.category_id), name: x.category_name || '' })), items: s.map(x => ({ k: 'l:' + x.stream_id, t: 'l', id: x.stream_id, name: x.name || '', logo: x.stream_icon || '', cat: String(x.category_id || ''), epg: x.epg_channel_id || '' })) };
+  }
+  if (type === 'vod') {
+    const [c, s] = await Promise.all([getJSON(xApi('get_vod_categories')), getJSON(xApi('get_vod_streams'))]);
+    return { cats: arr(c).map(x => ({ id: String(x.category_id), name: x.category_name || '' })), items: arr(s).map(x => ({ k: 'v:' + x.stream_id, t: 'v', id: x.stream_id, name: x.name || '', logo: x.stream_icon || '', cat: String(x.category_id || ''), ext: x.container_extension || 'mp4', rating: +x.rating || 0, added: +x.added || 0, year: x.year || yearOf(x.name) })) };
+  }
+  const [c, s] = await Promise.all([getJSON(xApi('get_series_categories')), getJSON(xApi('get_series'))]);
+  return { cats: arr(c).map(x => ({ id: String(x.category_id), name: x.category_name || '' })), items: arr(s).map(x => ({ k: 's:' + x.series_id, t: 's', id: x.series_id, name: x.name || '', logo: x.cover || '', cat: String(x.category_id || ''), plot: x.plot || '', genre: x.genre || '', rating: +x.rating || 0, year: yearOf(x.releaseDate || x.release_date || x.year || x.name), added: +x.last_modified || 0, bd: arr(x.backdrop_path)[0] || '' })) };
+}
+const infoCache = new Map();
+async function vodInfo(v) {
+  if (infoCache.has(v.k)) return infoCache.get(v.k);
+  let out = {};
+  if (demo) out = { plot: v.plot || '', genre: v.genre || '', dur: v.dur || 0 };
+  else if (hasXtream() && !v.url) {
+    try {
+      const j = await getJSON(xApi('get_vod_info') + '&vod_id=' + encodeURIComponent(v.id)); const i = j.info || {};
+      out = { plot: i.plot || i.description || '', genre: i.genre || '', dur: +i.duration_secs || 0, bd: arr(i.backdrop_path)[0] || '', cast: i.cast || i.actors || '', director: i.director || '', year: yearOf(i.releasedate || i.releaseDate || ''), rating: +i.rating || 0 };
+    } catch (e) { out = {}; }
+  }
+  infoCache.set(v.k, out); return out;
+}
+async function seriesInfo(s) {
+  if (infoCache.has(s.k)) return infoCache.get(s.k);
+  let seasons = [];
+  const mk = (n) => { let x = seasons.find(q => q.n === n); if (!x) { x = { n, eps: [] }; seasons.push(x); } return x; };
+  if (s.eps) { for (const e of s.eps) mk(e.season).eps.push(e); }
+  else if (hasXtream()) {
+    const j = await getJSON(xApi('get_series_info') + '&series_id=' + encodeURIComponent(s.id));
+    const eps = j.episodes || {};
+    for (const sn of Object.keys(eps)) for (const e of arr(eps[sn])) {
+      const n = +sn || +e.season || 1, num = +e.episode_num || mk(n).eps.length + 1, i = e.info || {};
+      mk(n).eps.push({ k: 'e:' + e.id, t: 'e', id: e.id, ext: e.container_extension || 'mp4', season: n, num, name: e.title || ('Avsnitt ' + num), plot: i.plot || '', dur: +i.duration_secs || 0, img: i.movie_image || '' });
+    }
+  }
+  seasons.sort((a, b) => a.n - b.n);
+  for (const x of seasons) { x.eps.sort((a, b) => a.num - b.num); for (const e of x.eps) { e.sk = s.k; e.sLogo = s.logo; e.full = s.name + ' · S' + e.season + ' A' + e.num; } }
+  const out = { seasons }; infoCache.set(s.k, out); return out;
+}
+function streamUrl(it, ext) {
+  if (it.url) return it.url;
+  const b = xHost() + '/', c = xCred() + '/';
+  if (it.t === 'l') return b + 'live/' + c + it.id + '.' + (ext || 'm3u8');
+  if (it.t === 'v') return b + 'movie/' + c + it.id + '.' + (it.ext || 'mp4');
+  return b + 'series/' + c + it.id + '.' + (it.ext || 'mp4');
+}
+
+/* ---- M3U ---- */
+function parseM3U(text) {
+  const live = [], vod = [], eps = []; let cur = null, pos = 0, epgUrl = '';
+  const n = text.length;
+  while (pos < n) {
+    let e = text.indexOf('\n', pos); if (e < 0) e = n;
+    let line = text.slice(pos, e).trim(); pos = e + 1;
+    if (!line) continue;
+    if (line.charCodeAt(0) === 35) {
+      if (line.startsWith('#EXTINF')) {
+        cur = { name: '', logo: '', group: '', epg: '' };
+        const re = /([\w-]+)="([^"]*)"/g; let m, last = 0;
+        while ((m = re.exec(line))) { last = re.lastIndex; const key = m[1].toLowerCase(); if (key === 'tvg-logo') cur.logo = m[2]; else if (key === 'group-title') cur.group = m[2]; else if (key === 'tvg-id') cur.epg = m[2]; else if (key === 'tvg-name') cur.tn = m[2]; }
+        const ci = line.indexOf(',', last); cur.name = (ci >= 0 ? line.slice(ci + 1) : '').trim() || cur.tn || '';
+      } else if (line.startsWith('#EXTGRP:') && cur) { if (!cur.group) cur.group = line.slice(8).trim(); }
+      else if (line.startsWith('#EXTM3U')) { const m = /(?:url-tvg|x-tvg-url)="([^"]+)"/i.exec(line); if (m) epgUrl = m[1].split(',')[0]; }
+      continue;
+    }
+    if (!cur) cur = { name: line.split('/').pop(), logo: '', group: '', epg: '' };
+    const url = line, id = hash(url).toString(36), path = url.split('?')[0];
+    const isSer = /\/series\//i.test(path), isMov = /\/movie\//i.test(path) || (!isSer && /\.(mp4|mkv|avi|mov|wmv|flv|webm)$/i.test(path));
+    const ext = (/\.(\w{2,4})$/.exec(path) || [])[1] || '';
+    if (isSer) eps.push({ id, url, ext, name: cur.name, logo: cur.logo, group: cur.group });
+    else if (isMov) vod.push({ k: 'v:' + id, t: 'v', id, url, ext, name: cur.name, logo: cur.logo, cat: cur.group, rating: 0, added: 0, year: yearOf(cur.name) });
+    else live.push({ k: 'l:' + id, t: 'l', id, url, name: cur.name, logo: cur.logo, cat: cur.group, epg: cur.epg });
+    cur = null;
+  }
+  const sm = new Map();
+  for (const e of eps) {
+    const m = /^(.*?)[\s._-]+S(\d{1,2})[\s._-]*E(\d{1,3})/i.exec(e.name);
+    const title = m ? m[1].trim() : e.name, key = e.group + '|' + title;
+    let s = sm.get(key); if (!s) { s = { k: 's:' + hash(key).toString(36), t: 's', id: hash(key).toString(36), name: title, logo: e.logo, cat: e.group, plot: '', rating: 0, added: 0, year: yearOf(title), eps: [] }; sm.set(key, s); }
+    const season = m ? +m[2] : 1, num = m ? +m[3] : s.eps.length + 1;
+    s.eps.push({ k: 'e:' + e.id, t: 'e', id: e.id, url: e.url, ext: e.ext, season, num, name: 'Avsnitt ' + num, plot: '', dur: 0 });
+  }
+  const sec = items => ({ cats: [], items });
+  return { live: sec(live), vod: sec(vod), series: sec(Array.from(sm.values())), epgUrl };
+}
+
+/* ================= EPG ================= */
+const epgX = new Map(), epgS = new Map(), epgT = new Map();
+function progsOf(ch) { return (ch.epg && epgX.get(String(ch.epg).toLowerCase())) || epgS.get(ch.k) || null; }
+function progAt(ch, t) { const p = progsOf(ch); if (!p) return null; for (let i = 0; i < p.length; i++) if (p[i][0] <= t && t < p[i][1]) return p[i]; return null; }
+function progNext(ch, t) { const p = progsOf(ch); if (!p) return null; for (let i = 0; i < p.length; i++) if (p[i][0] > t) return p[i]; return null; }
+const b64 = s => { try { return decodeURIComponent(escape(atob(s))); } catch (e) { return s || ''; } };
+const epgQ = []; let epgBusy = 0;
+function ensureEpg(ch) {
+  if (demo || !ch || ch.t !== 'l' || ch.url || !hasXtream()) return;
+  if (ch.epg && epgX.has(String(ch.epg).toLowerCase())) return;
+  const t = epgT.get(ch.k); if (t && Date.now() - t < 20 * 60000) return;
+  epgT.set(ch.k, Date.now()); epgQ.push(ch); pumpEpg();
+}
+function pumpEpg() {
+  while (epgBusy < 3 && epgQ.length) {
+    const ch = epgQ.pop(); epgBusy++;
+    getJSON(xApi('get_short_epg') + '&stream_id=' + encodeURIComponent(ch.id) + '&limit=24').then(j => {
+      const list = arr(j && j.epg_listings).map(x => [+x.start_timestamp, +x.stop_timestamp, b64(x.title), b64(x.description)]).filter(x => x[0] && x[1]).sort((a, b) => a[0] - b[0]);
+      if (list.length) { epgS.set(ch.k, list); bus.emit('epg', ch.k); }
+    }).catch(() => { }).then(() => { epgBusy--; pumpEpg(); });
+  }
+}
+function xmlTime(s) {
+  const m = /^(\d{4})(\d\d)(\d\d)(\d\d)(\d\d)(\d\d)?\s*([+-]\d{4})?/.exec(s); if (!m) return 0;
+  let t = Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +(m[6] || 0)) / 1000;
+  if (m[7]) { const sg = m[7][0] === '-' ? -1 : 1; t -= sg * (+m[7].slice(1, 3) * 3600 + +m[7].slice(3, 5) * 60); }
+  return t;
+}
+const unxml = s => s.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1').replace(/&(amp|lt|gt|quot|apos|#\d+);/g, (m, c) => c === 'amp' ? '&' : c === 'lt' ? '<' : c === 'gt' ? '>' : c === 'quot' ? '"' : c === 'apos' ? "'" : String.fromCharCode(+c.slice(1)));
+async function* textChunks(resp) {
+  const reader = resp.body.getReader();
+  const first = await reader.read(); if (first.done) return;
+  const gz = first.value[0] === 0x1f && first.value[1] === 0x8b;
+  let src = new ReadableStream({ start(c) { c.enqueue(first.value); }, async pull(c) { const r = await reader.read(); if (r.done) c.close(); else c.enqueue(r.value); } });
+  if (gz) { if (!self.DecompressionStream) throw new Error('Komprimerad tablå stöds inte här.'); src = src.pipeThrough(new DecompressionStream('gzip')); }
+  const rd = src.getReader(), dec = new TextDecoder();
+  for (; ;) { const r = await rd.read(); if (r.done) break; yield dec.decode(r.value, { stream: true }); }
+}
+function parseProgramme(seg, want, lo, hi, out) {
+  const a = /<programme\b([^>]*)>/.exec(seg); if (!a) return;
+  const ch = (/channel="([^"]*)"/.exec(a[1]) || [])[1]; if (!ch) return;
+  const id = unxml(ch).toLowerCase(); if (!want.has(id)) return;
+  const s = xmlTime((/start="([^"]*)"/.exec(a[1]) || [])[1] || ''), e = xmlTime((/stop="([^"]*)"/.exec(a[1]) || [])[1] || '');
+  if (!s || !e || e < lo || s > hi) return;
+  const t = /<title[^>]*>([\s\S]*?)<\/title>/.exec(seg), d = /<desc[^>]*>([\s\S]*?)<\/desc>/.exec(seg);
+  let l = out.get(id); if (!l) { l = []; out.set(id, l); }
+  l.push([s, e, t ? unxml(t[1]).trim() : '', d ? unxml(d[1]).trim().slice(0, 320) : '']);
+}
+async function loadXmltv(url) {
+  const want = new Set(); for (const c of cat.live.items) if (c.epg) want.add(String(c.epg).toLowerCase());
+  if (!want.size) return 0;
+  const r = await fetch(px(url)); if (!r.ok) throw new Error('Tablån svarade ' + r.status);
+  const lo = now() - 2 * 3600, hi = now() + 36 * 3600, out = new Map(); let buf = '', cnt = 0;
+  for await (const chunk of textChunks(r)) {
+    buf += chunk; let i;
+    while ((i = buf.indexOf('</programme>')) >= 0) {
+      const seg = buf.slice(0, i); buf = buf.slice(i + 12);
+      const st = seg.lastIndexOf('<programme'); if (st >= 0) { parseProgramme(seg.slice(st), want, lo, hi, out); cnt++; }
+    }
+    if (buf.length > 4e6) buf = buf.slice(-2e5);
+  }
+  for (const [id, l] of out) { l.sort((a, b) => a[0] - b[0]); epgX.set(id, l); }
+  bus.emit('epg', null); return out.size;
+}
+
+/* ================= loading the catalog ================= */
+async function refreshCatalog(onPart) {
+  if (hasXtream()) {
+    const live = await xLoad('live');
+    cat = { live, vod: cat.vod && cat._sig === srcSig() ? cat.vod : { cats: [], items: [] }, series: cat.series && cat._sig === srcSig() ? cat.series : { cats: [], items: [] }, ts: Date.now(), _sig: srcSig() };
+    indexCatalog(); onPart && onPart('live');
+    const rest = Promise.all([
+      xLoad('vod').then(v => { cat.vod = v; indexCatalog(); onPart && onPart('vod'); }).catch(e => console.warn('vod', e)),
+      xLoad('series').then(v => { cat.series = v; indexCatalog(); onPart && onPart('series'); }).catch(e => console.warn('series', e))
+    ]).then(() => IDB.set(srcSig(), cat));
+    return rest;
+  }
+  const r = await fetch(px(cfg.m3u)); if (!r.ok) throw new Error('Spellistan svarade ' + r.status);
+  const p = parseM3U(await r.text());
+  if (!p.live.items.length && !p.vod.items.length && !p.series.items.length) throw new Error('Spellistan innehöll inga kanaler.');
+  if (p.epgUrl && !cfg.epg) { cfg.epg = p.epgUrl; saveCfg(); }
+  cat = { live: p.live, vod: p.vod, series: p.series, ts: Date.now(), _sig: srcSig() };
+  indexCatalog(); onPart && onPart('all'); IDB.set(srcSig(), cat);
+}
+function epgUrl() { return cfg.epg || (hasXtream() ? xHost() + '/xmltv.php?username=' + encodeURIComponent(cfg.user) + '&password=' + encodeURIComponent(cfg.pass) : ''); }
+
+/* ================= search ================= */
+function search(q, max) {
+  q = q.toLowerCase().trim(); const out = { live: [], vod: [], series: [] }; if (q.length < 2) return out;
+  if (!searchIdx) { searchIdx = {}; for (const t of ['live', 'vod', 'series']) searchIdx[t] = cat[t].items.map(i => i.name.toLowerCase()); }
+  const words = q.split(/\s+/);
+  for (const t of ['live', 'vod', 'series']) {
+    const names = searchIdx[t], items = cat[t].items, res = out[t], pre = [];
+    for (let i = 0; i < names.length && res.length + pre.length < max * 3; i++) {
+      const nm = names[i]; let ok = true; for (const w of words) if (nm.indexOf(w) < 0) { ok = false; break; }
+      if (ok) (nm.startsWith(q) ? pre : res).push(items[i]);
+    }
+    out[t] = pre.concat(res).slice(0, max);
+  }
+  return out;
+}
+
+/* ================= demo data ================= */
+function demoCatalog() {
+  const L = { 'Sverige': ['Nord Ett', 'Nord Två', 'Kanal Fjäll', 'Skärgård TV', 'Kvällskanalen', 'Stad & Land', 'Öst 24', 'Vätterbygd'], 'Nyheter': ['Puls Nyheter', 'Världen Direkt', 'Ekonomi 24', 'Väderkanalen', 'Morgonstudion'], 'Sport': ['Arena Sport 1', 'Arena Sport 2', 'Arena Sport 3', 'Isrinken', 'Planen Fotboll', 'Motorbanan', 'Fairway Golf'], 'Film': ['Bio Premium', 'Bio Action', 'Bio Klassiker', 'Bio Nordic', 'Kvällsbio'], 'Barn': ['Lilla Kanalen', 'Sagoskogen', 'Tecknat Nu', 'Upptäckarna'], 'Dokumentär': ['Vildmark', 'Historia Nu', 'Kosmos', 'Hav & Djup', 'Byggarna'], 'Musik': ['Ton & Takt', 'Vinyl', 'Livescenen', 'Nordpop'] };
+  const P = { 'Sverige': ['Kvällens gäst', 'Trädgårdsliv', 'Antikjakten', 'Bygglov', 'Mitt i veckan', 'Landet runt', 'Köksduellen', 'Frågesporten'], 'Nyheter': ['Nyheter', 'Studio Direkt', 'Ekonomiläget', 'Världen i dag', 'Väder', 'Morgonpanelen'], 'Sport': ['Matchstudio', 'Höjdpunkter', 'Seriefinal – direkt', 'Sportnytt', 'Träningsläger', 'Klassiska matcher'], 'Film': ['Sista färjan', 'Natt över fjorden', 'Brevet från Kiruna', 'Två somrar', 'Under isen', 'Staden sover'], 'Barn': ['Sagostund', 'Rymdkompisarna', 'Djurens värld', 'Pysselhörnan', 'Äventyr i skogen'], 'Dokumentär': ['Fjällens rovdjur', 'Vikingarnas vägar', 'Resan till Mars', 'Djuphavets hemligheter', 'Så byggdes bron'], 'Musik': ['Topplistan', 'Akustiskt', 'Konsert: Sommarscenen', '90-talsnatt', 'Nya spår'] };
+  const live = { cats: [], items: [] }; let id = 1;
+  const t0 = Math.floor(now() / 1800) * 1800 - 4 * 3600;
+  for (const c of Object.keys(L)) {
+    live.cats.push({ id: c, name: c });
+    for (const nm of L[c]) {
+      const ch = { k: 'l:' + id, t: 'l', id: id++, name: nm, logo: '', cat: c, epg: '' }; live.items.push(ch);
+      const list = []; let t = t0, i = hash(nm);
+      while (t < t0 + 30 * 3600) { const len = [30, 30, 45, 60, 60, 90, 120][i % 7] * 60, ti = P[c][i % P[c].length]; list.push([t, t + len, ti, 'Demoprogram på ' + nm + '. Här visas programbeskrivningen från din tablå.']); t += len; i = hash(i + ti); }
+      epgS.set(ch.k, list);
+    }
+  }
+  const G = ['Thriller', 'Drama', 'Komedi', 'Äventyr', 'Sci-fi', 'Familj'];
+  const M = ['Sista färjan', 'Natt över fjorden', 'Brevet från Kiruna', 'Två somrar', 'Under isen', 'Staden sover', 'Norrskensjakten', 'Kustvägen', 'Den tysta dalen', 'Midvinter', 'Signal från Luleå', 'Fyrvaktarens dotter', 'Halvvägs hem', 'Snöblind', 'Storm över Öresund', 'Tjärn', 'Långt norr om allt', 'Sommaren vi försvann', 'Järnvägshotellet', 'Glasberget', 'Ett år i Abisko', 'Vargtimmen', 'Bortom skären', 'Sista tåget söderut', 'Lånad tid', 'Älven', 'Kompassen', 'Isvak', 'Blå timmen', 'Hemkomsten'];
+  const vod = { cats: G.map(g => ({ id: g, name: g })), items: M.map((nm, i) => ({ k: 'v:' + (i + 1), t: 'v', id: i + 1, name: nm, logo: '', cat: G[i % G.length], ext: 'mp4', rating: 5.8 + (hash(nm) % 35) / 10, added: 1e9 + (hash(nm) % 1000), year: String(2014 + hash(nm) % 13), dur: (85 + hash(nm) % 60) * 60, genre: G[i % G.length], plot: 'En påhittad film för demoläget. När du lagt in din egen källa visas handling, betyg, längd och omslag här i stället.' })) };
+  const S = ['Hamnen', 'Kalla spår', 'Fjällstationen', 'Systrarna Berg', 'Redaktionen', 'Ö-liv', 'Gränsland', 'Köket', 'Nattskiftet', 'Arvet', 'Västerut', 'Tredje våningen'];
+  const SG = ['Kriminalare', 'Drama', 'Komedi'];
+  const series = { cats: SG.map(g => ({ id: g, name: g })), items: S.map((nm, i) => { const eps = [], ns = 1 + hash(nm) % 3; for (let s = 1; s <= ns; s++) for (let e = 1; e <= 6 + hash(nm + s) % 4; e++) eps.push({ k: 'e:' + i + '-' + s + '-' + e, t: 'e', id: i + '-' + s + '-' + e, ext: 'mp4', season: s, num: e, name: 'Avsnitt ' + e, plot: 'Demoavsnitt.', dur: (38 + hash(nm + s + e) % 20) * 60 }); return { k: 's:' + (i + 1), t: 's', id: i + 1, name: nm, logo: '', cat: SG[i % 3], genre: SG[i % 3], rating: 6.5 + (hash(nm) % 28) / 10, year: String(2016 + hash(nm) % 10), added: 1e9 + hash(nm) % 1000, plot: 'En påhittad serie för demoläget, med säsonger och avsnitt så att du kan prova hur det känns att bläddra.', eps }; }) };
+  return { live, vod, series, ts: Date.now() };
+}
+/* ================= layers, keys, focus ================= */
+const layers = [];
+function pushLayer(l) { if (!layers.includes(l)) layers.push(l); l.el.classList.remove('hidden'); }
+function popLayer(l) { const i = layers.indexOf(l); if (i >= 0) layers.splice(i, 1); l.el.classList.add('hidden'); }
+const topLayer = () => layers[layers.length - 1];
+const KEYS = { 13: 'ok', 37: 'left', 38: 'up', 39: 'right', 40: 'down', 8: 'back', 461: 'back', 27: 'back', 415: 'play', 19: 'pause', 179: 'playpause', 413: 'stop', 417: 'ff', 412: 'rew', 33: 'chup', 34: 'chdown', 403: 'red', 404: 'green', 405: 'yellow', 406: 'blue', 46: 'del' };
+function keyName(e) { return KEYS[e.keyCode] || ({ MediaPlayPause: 'playpause', MediaPlay: 'play', MediaPause: 'pause', MediaStop: 'stop', MediaTrackNext: 'ff', MediaFastForward: 'ff', MediaRewind: 'rew', MediaTrackPrevious: 'rew' })[e.key] || null; }
+document.addEventListener('keydown', e => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const l = topLayer(); if (!l) return;
+  if (e.target && e.target.tagName === 'INPUT') {
+    if (e.key === 'Enter' || e.key === 'Escape') { e.preventDefault(); e.target.blur(); l.key(e.key === 'Enter' ? 'submit' : 'back', e); }
+    return;
+  }
+  const k = keyName(e);
+  const used = l.key(k, e);
+  if (k || used === true) e.preventDefault();
+}, true);
+document.addEventListener('error', e => { const t = e.target; if (t && t.tagName === 'IMG') t.remove(); }, true);
+document.addEventListener('load', e => { const t = e.target; if (t && t.tagName === 'IMG' && (t.classList.contains('h-img') || t.classList.contains('h-logo'))) t.classList.add('ld'); }, true);
+document.addEventListener('click', e => {
+  const t = e.target.closest && e.target.closest('[data-f]'); if (!t) return;
+  const l = topLayer(); if (!l || !l.el.contains(t)) return;
+  setFoc(t.closest('.froot') || l.el, t); l.onClickFocus && l.onClickFocus(t); t._act && t._act();
+});
+
+function setFoc(root, e) { $$('.foc[data-f]', root).forEach(x => x !== e && x.classList.remove('foc')); e.classList.add('foc'); if (e.closest('.scroll')) e.scrollIntoView({ block: 'nearest' }); }
+function spatial(root, dir) {
+  const all = $$('[data-f]', root).filter(e => e.offsetParent !== null);
+  const cur = all.find(e => e.classList.contains('foc'));
+  if (!cur) { if (all[0]) setFoc(root, all[0]); return !!all[0]; }
+  const a = cur.getBoundingClientRect(); let best = null, bs = 1e12; const T = 4;
+  for (const e of all) {
+    if (e === cur) continue; const b = e.getBoundingClientRect(); let prim, orth;
+    const ox = Math.max(0, Math.max(a.left, b.left) - Math.min(a.right, b.right)), oy = Math.max(0, Math.max(a.top, b.top) - Math.min(a.bottom, b.bottom));
+    if (dir === 'right') { if (b.left < a.right - T) continue; prim = b.left - a.right; orth = oy; }
+    else if (dir === 'left') { if (b.right > a.left + T) continue; prim = a.left - b.right; orth = oy; }
+    else if (dir === 'down') { if (b.top < a.bottom - T) continue; prim = b.top - a.bottom; orth = ox; }
+    else { if (b.bottom > a.top + T) continue; prim = a.top - b.bottom; orth = ox; }
+    const sc = prim + orth * 3 + (orth ? 0 : Math.abs((dir === 'left' || dir === 'right') ? (b.top - a.top) : (b.left - a.left)) * 0.02);
+    if (sc < bs) { bs = sc; best = e; }
+  }
+  if (best) setFoc(root, best); return !!best;
+}
+function spatialKey(root, k, onBack) {
+  if (k === 'left' || k === 'right' || k === 'up' || k === 'down') { spatial(root, k); return true; }
+  if (k === 'ok') { const c = $('.foc[data-f]', root); if (c && c._act) c._act(); return true; }
+  if (k === 'back') { onBack && onBack(); return true; }
+  return false;
+}
+function fbtn(label, act, cls) { const b = el('button', 'btn ' + (cls || ''), label); b.dataset.f = 1; b._act = act; return b; }
+
+/* ================= modals ================= */
+function openModal(html) {
+  const e = el('div', 'layer modal', '<div class="dlg froot">' + html + '</div>'); $('#app').appendChild(e);
+  const l = { el: e, close() { popLayer(l); e.remove(); } }; pushLayer(l); return l;
+}
+function dialog(o) {
+  return new Promise(res => {
+    const l = openModal('<h2>' + esc(o.title) + '</h2>' + (o.text ? '<p>' + esc(o.text) + '</p>' : '') + (o.html || '') + '<div class="acts"></div>');
+    (o.buttons || [{ label: 'OK' }]).forEach((b, i) => {
+      const btn = fbtn(esc(b.label), () => { if (b.keep) { b.act && b.act(btn, l); return; } l.close(); res(b.val !== undefined ? b.val : i); }, b.pri ? 'pri' : '');
+      $('.acts', l.el).appendChild(btn); if (i === 0) btn.classList.add('foc');
+    });
+    l.key = k => { spatialKey(l.el, k, () => { l.close(); res(null); }); return true; };
+  });
+}
+function pickList(title, opts, cur) {
+  return new Promise(res => {
+    const l = openModal('<h2>' + esc(title) + '</h2><div class="plist scroll"></div>'); const box = $('.plist', l.el);
+    opts.forEach((o, i) => { const d = el('div', 'pitem' + (o.val === cur ? ' on' : ''), esc(o.label)); d.dataset.f = 1; d._act = () => { l.close(); res(o.val); }; box.appendChild(d); if (o.val === cur || (cur === undefined && i === 0)) setTimeout(() => setFoc(l.el, d)); });
+    if (!$('.foc', box) && box.firstChild) box.firstChild.classList.add('foc');
+    l.key = k => { spatialKey(l.el, k, () => { l.close(); res(undefined); }); return true; };
+  });
+}
+function editText(o) {
+  return new Promise(res => {
+    let shift = false;
+    const l = openModal('<h2>' + esc(o.title) + '</h2>' + (o.hint ? '<p>' + esc(o.hint) + '</p>' : '') + '<div class="osk-val"><input spellcheck="false" autocomplete="off" autocapitalize="off"></div><div class="keys"></div>');
+    const inp = $('input', l.el), box = $('.keys', l.el); inp.value = o.value || '';
+    const rows = ['1234567890-', 'qwertyuiopå', 'asdfghjklöä', 'zxcvbnm._@:', '/?=&%+~#,!*'];
+    const done = v => { document.removeEventListener('paste', onPaste, true); l.close(); res(v); };
+    const onPaste = e => { if (e.target === inp) return; const t = (e.clipboardData || window.clipboardData).getData('text'); if (t) { inp.value += t.trim(); e.preventDefault(); } };
+    document.addEventListener('paste', onPaste, true);
+    const mk = (label, act, cls) => { const b = el('div', 'key ' + (cls || ''), esc(label)); b.dataset.f = 1; b._act = act; box.appendChild(b); return b; };
+    const chars = [];
+    rows.join('').split('').forEach(ch => { const b = mk(ch, () => { inp.value += shift ? b.textContent : ch; }); b._ch = ch; chars.push(b); });
+    mk('⇧ Aa', () => { shift = !shift; chars.forEach(b => b.textContent = shift ? b._ch.toUpperCase() : b._ch); }, 'w2');
+    mk('Mellanslag', () => { inp.value += ' '; }, 'w3');
+    mk('⌫ Radera', () => { inp.value = inp.value.slice(0, -1); }, 'w2');
+    mk('Rensa', () => { inp.value = ''; }, 'w2');
+    mk('Klar', () => done(inp.value.trim()), 'w2 ok');
+    chars[11].classList.add('foc');
+    l.key = (k, e) => {
+      if (k === 'submit') { done(inp.value.trim()); return true; }
+      if (k === 'del') { inp.value = inp.value.slice(0, -1); return true; }
+      if (k) { spatialKey(l.el, k, () => done(null)); return true; }
+      if (e && e.key && e.key.length === 1) { inp.value += e.key; return true; }
+      return true;
+    };
+  });
+}
+
+/* ================= cards + hero ================= */
+const GEO = { ch: { w: 30, h: 17, step: 31.6, rowH: 27 }, po: { w: 20, h: 30, step: 21.6, rowH: 40 }, wide: { w: 34, h: 19, step: 35.6, rowH: 29 }, chips: { rowH: 10 } };
+const initials = n => String(n || '').replace(/[^\p{L}\p{N} ]/gu, ' ').trim().split(/\s+/).slice(0, 2).map(w => w[0] || '').join('').toUpperCase();
+function imgTag(u, cls) { u = safeUrl(u); return u ? '<img' + (cls ? ' class="' + cls + '"' : '') + ' src="' + esc(px(u, true)) + '" alt="">' : ''; }
+function nowLine(ch) { const p = progAt(ch, now()); return p ? { title: p[2], frac: clamp((now() - p[0]) / (p[1] - p[0]), 0, 1), p } : null; }
+function cardInner(it, type) {
+  if (type === 'ch') {
+    const n = nowLine(it);
+    return '<div class="ph"><span>' + esc(initials(it.name)) + '</span></div>' + imgTag(it.logo) + (isFav(it) ? '<div class="c-fav">★</div>' : '') +
+      '<div class="c-lab"><b>' + esc(it.name) + '</b><em>' + esc(n ? n.title : '') + '</em></div>' + (n ? '<div class="c-prog"><i style="width:' + (n.frac * 100).toFixed(1) + '%"></i></div>' : '');
+  }
+  if (type === 'wide') {
+    const left = Math.max(0, it.d - it.p);
+    return '<div class="ph"><span>' + esc(it.name) + '</span></div>' + imgTag(it.logo) + '<div class="c-lab"><b>' + esc(it.name) + '</b><em>' + mins(left) + ' kvar</em></div><div class="c-prog"><i style="width:' + (it.p / it.d * 100).toFixed(1) + '%"></i></div>';
+  }
+  const f = progFrac(it.k);
+  return '<div class="ph"><span>' + esc(it.name) + '</span></div>' + imgTag(it.logo) + (it.rating ? '<div class="c-rate"><span class="star">★</span> ' + (+it.rating).toFixed(1) + '</div>' : '') + (isFav(it) ? '<div class="c-fav">★</div>' : '') + (f > 0.02 ? '<div class="c-prog"><i style="width:' + (f * 100).toFixed(1) + '%"></i></div>' : '');
+}
+function mkCard(it, type) { const n = el('div', 'card ' + type); n.dataset.k = it.k || ''; n._it = it; n._type = type; n.style.setProperty('--h', hue(it)); n.innerHTML = cardInner(it, type); return n; }
+function metaHTML(it, info) {
+  info = info || {}; const out = [];
+  const y = it.year || info.year; if (y) out.push('<b>' + esc(y) + '</b>');
+  const r = it.rating || info.rating; if (r) out.push('<span><span class="star">★</span> ' + (+r).toFixed(1) + '</span>');
+  const d = info.dur || it.dur; if (d) out.push('<span>' + mins(d) + '</span>');
+  const g = info.genre || it.genre; if (g) out.push('<span class="pill">' + esc(String(g).split(/[,/]/).slice(0, 2).join(' · ')) + '</span>');
+  return out.join('');
+}
+function heroHTML(it, title) {
+  if (!it) return '';
+  const bg = '<div class="h-bg" style="--h:' + hue(it) + '"></div>';
+  if (it.chip) return bg + '<div class="h-shade"></div><div class="h-in"><div class="h-kick">' + esc(title || '') + '</div><h1>' + esc(it.name) + '</h1><div class="h-meta"><span>' + it.n + ' titlar · tryck OK för att hoppa dit</span></div></div>';
+  if (it.cont) return bg + imgTag(it.logo, 'h-img') + '<div class="h-shade"></div><div class="h-in"><div class="h-kick">Fortsätt titta</div><h1>' + esc(it.name) + '</h1><div class="h-meta"><span>' + dur(it.p) + ' av ' + dur(it.d) + '</span><span>' + mins(it.d - it.p) + ' kvar</span></div><div class="bar"><i style="width:' + (it.p / it.d * 100).toFixed(1) + '%"></i></div></div>';
+  if (it.t === 'l') {
+    const n = nowLine(it), nx = progNext(it, now());
+    return bg + imgTag(it.logo, 'h-logo') + '<div class="h-shade" style="opacity:.55"></div><div class="h-in"><div class="h-kick"><span class="live-dot"></span>Live · ' + esc(catName('live', it.cat)) + '</div><h1>' + esc(it.name) + '</h1>' +
+      (n ? '<div class="h-now">' + esc(n.title) + '</div><div class="h-meta"><span>' + hm(n.p[0]) + ' – ' + hm(n.p[1]) + '</span><span>' + mins(n.p[1] - now()) + ' kvar</span></div><div class="bar"><i style="width:' + (n.frac * 100).toFixed(1) + '%"></i></div>' + (n.p[3] ? '<p class="h-desc" style="-webkit-line-clamp:2">' + esc(n.p[3]) + '</p>' : '') + (nx ? '<div class="h-next">Därefter ' + hm(nx[0]) + ' · ' + esc(nx[2]) + '</div>' : '')
+        : '<div class="h-meta"><span>Ingen tablåinformation just nu</span></div>') + '</div>';
+  }
+  const info = infoCache.get(it.k) || {}, plot = it.plot || info.plot || '', f = progFrac(it.k);
+  return bg + imgTag(info.bd || it.bd || it.logo, 'h-img') + '<div class="h-shade"></div><div class="h-in"><div class="h-kick">' + esc((it.t === 's' ? 'Serie' : 'Film') + (catName(it.t === 's' ? 'series' : 'vod', it.cat) ? ' · ' + catName(it.t === 's' ? 'series' : 'vod', it.cat) : '')) + '</div><h1>' + esc(it.name) + '</h1><div class="h-meta">' + metaHTML(it, info) + '</div>' +
+    (f > 0.02 && f < 0.95 ? '<div class="bar"><i style="width:' + (f * 100).toFixed(1) + '%"></i></div>' : '') + (plot ? '<p class="h-desc">' + esc(plot) + '</p>' : '') + '</div>';
+}
+
+/* ================= rows view ================= */
+class RowsView {
+  constructor(host, o) {
+    this.o = o || {}; this.host = host; host.classList.add('rv'); if (this.o.noHero) host.classList.add('nohero');
+    host.innerHTML = (this.o.noHero ? '' : '<div class="hero"></div>') + '<div class="rows-clip"><div class="rows-in"></div></div>';
+    this.hero = $('.hero', host); this.inner = $('.rows-in', host); this.rows = []; this.r = 0; this.cols = {}; this.els = new Map(); this.fresh = true;
+    host.addEventListener('click', e => { const c = e.target.closest('[data-c]'); if (!c) return; const rw = c.closest('.row'); this.r = +rw.dataset.r; this.cols[this.rows[this.r].id] = +c.dataset.c; this.o.onClickFocus && this.o.onClickFocus(); this.render(); this.select(); });
+    let wt = 0; host.addEventListener('wheel', e => { const t = Date.now(); if (t - wt < 180) return; wt = t; if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) this.key(e.deltaX > 0 ? 'right' : 'left'); else if (e.deltaY > 0) this.key('down'); else if (this.r > 0) this.key('up'); }, { passive: true });
+  }
+  setRows(rows) {
+    const curId = this.rows[this.r] && this.rows[this.r].id;
+    this.rows = rows.filter(r => r.items.length);
+    let i = this.rows.findIndex(r => r.id === curId);
+    if (i < 0) { if (this.fresh) { i = this.rows.findIndex(r => r.type !== 'chips'); } else i = Math.min(this.r, this.rows.length - 1); }
+    this.r = Math.max(0, i); if (this.rows.length) this.fresh = false;
+    this.offs = []; let y = 0; for (const r of this.rows) { this.offs.push(y); y += GEO[r.type].rowH; }
+    for (const e of this.els.values()) e.remove(); this.els.clear(); this.heroKey = null; this.render();
+  }
+  col(ri) { const r = this.rows[ri]; return clamp(this.cols[r.id] || 0, 0, r.items.length - 1); }
+  cur() { const r = this.rows[this.r]; return r ? r.items[this.col(this.r)] : null; }
+  render() {
+    const R = this.rows;
+    if (!R.length) { this.inner.innerHTML = ''; this.els.clear(); if (this.hero) this.hero.innerHTML = '<div class="h-bg"></div><div class="empty">' + (this.o.empty || '') + '</div>'; else this.inner.innerHTML = '<div class="empty" style="top:4rem">' + (this.o.empty || '') + '</div>'; return; }
+    const lo = Math.max(0, this.r - 1), hi = Math.min(R.length - 1, this.r + 3);
+    for (const [i, e] of this.els) if (i < lo || i > hi) { e.remove(); this.els.delete(i); }
+    if (!this.els.size) this.inner.innerHTML = '';
+    for (let i = lo; i <= hi; i++) { let e = this.els.get(i); if (!e) { e = this.mkRow(i); this.els.set(i, e); this.inner.appendChild(e); } this.updRow(i, e); }
+    this.inner.style.transform = 'translateY(' + (-this.offs[this.r]) + 'rem)';
+    this.setHero();
+  }
+  mkRow(i) {
+    const r = this.rows[i], g = GEO[r.type], e = el('section', 'row row-' + r.type); e.dataset.r = i; e.style.top = this.offs[i] + 'rem'; e.style.height = g.rowH + 'rem'; e._cards = new Map();
+    if (r.type === 'chips') e.innerHTML = '<div class="track" style="margin-top:1.8rem">' + r.items.map((c, j) => '<div class="chip" data-c="' + j + '">' + esc(c.name) + '</div>').join('') + '</div>';
+    else e.innerHTML = '<h3>' + esc(r.title) + '<span>' + r.items.length + '</span></h3><div class="track" style="height:' + g.h + 'rem"></div>';
+    return e;
+  }
+  updRow(i, e) {
+    const r = this.rows[i], c = this.col(i), on = i === this.r, tr = $('.track', e), g = GEO[r.type]; e.classList.toggle('dim', !on);
+    if (r.type === 'chips') {
+      const ch = tr.children; for (let j = 0; j < ch.length; j++) ch[j].classList.toggle('foc', on && j === c);
+      const f = ch[c], remPx = window.innerWidth / 192; tr.style.transform = 'translateX(' + (-Math.max(0, f.offsetLeft - 70 * remPx)) + 'px)'; return;
+    }
+    const a = Math.max(0, c - 9), b = Math.min(r.items.length - 1, c + 9);
+    for (const [j, n] of e._cards) if (j < a || j > b) { n.remove(); e._cards.delete(j); }
+    for (let j = a; j <= b; j++) { let n = e._cards.get(j); if (!n) { n = mkCard(r.items[j], r.type); n.dataset.c = j; n.style.left = (j * g.step) + 'rem'; tr.appendChild(n); e._cards.set(j, n); } n.classList.toggle('foc', on && j === c); }
+    const maxS = Math.max(0, r.items.length * g.step - (g.step - g.w) - 180);
+    tr.style.transform = 'translateX(' + (-Math.min(c * g.step, maxS)) + 'rem)';
+    if (on && r.type === 'ch') for (let j = Math.max(0, c - 1); j <= Math.min(r.items.length - 1, c + 6); j++) ensureEpg(r.items[j]);
+  }
+  setHero(force) {
+    if (!this.hero) return; const it = this.cur(); if (!it) return;
+    const key = (it.k || it.name) + '|' + this.r; if (key === this.heroKey && !force) return; this.heroKey = key;
+    clearTimeout(this.ht); clearTimeout(this.it2);
+    const paint = () => { this.hero.innerHTML = heroHTML(it, this.o.title); };
+    if (!this.hero.firstChild || force) paint(); else this.ht = setTimeout(paint, 110);
+    if (it.t === 'v' && !it.cont && !infoCache.has(it.k)) this.it2 = setTimeout(() => vodInfo(it).then(() => { if (this.cur() === it) paint(); }), 650);
+  }
+  refreshKey(k) { for (const e of this.els.values()) for (const n of e._cards.values()) if (n.dataset.k === k) n.innerHTML = cardInner(n._it, n._type); const it = this.cur(); if (it && it.k === k) this.setHero(true); }
+  key(k) {
+    const R = this.rows; if (!R.length) return false; const r = R[this.r], c = this.col(this.r);
+    if (k === 'left') { if (c > 0) { this.cols[r.id] = c - 1; this.render(); return true; } return this.o.onEdge ? this.o.onEdge('left') : true; }
+    if (k === 'right') { if (c < r.items.length - 1) { this.cols[r.id] = c + 1; this.render(); } return true; }
+    if (k === 'down') { if (this.r < R.length - 1) { this.r++; this.render(); } return true; }
+    if (k === 'up') { if (this.r > 0) { this.r--; this.render(); return true; } return false; }
+    if (k === 'chdown' || k === 'chup') { this.r = clamp(this.r + (k === 'chdown' ? 5 : -5), 0, R.length - 1); this.render(); return true; }
+    if (k === 'ok') { this.select(); return true; }
+    if (k === 'yellow') { const it = this.cur(); if (it && !it.chip && !it.cont) toggleFav(it); return true; }
+    return false;
+  }
+  select() { const it = this.cur(); if (!it) return; if (it.chip) { const i = this.rows.findIndex(x => x.id === it.target); if (i >= 0) { this.r = i; this.render(); } return; } this.o.onSelect && this.o.onSelect(it, this.rows[this.r], this.col(this.r)); }
+  focus() { this.host.classList.add('z'); return this.rows.length > 0; }
+  blur() { this.host.classList.remove('z'); }
+}
+
+/* ================= row builders ================= */
+function favItems(t) { return Object.keys(favs).filter(k => k[0] === t).map(k => byKey.get(k)).filter(Boolean).sort((a, b) => favs[b.k] - favs[a.k]); }
+function contItems() { return Object.values(progress).filter(e => e.it && e.d && e.p / e.d > 0.02 && e.p / e.d < 0.95).sort((a, b) => b.t - a.t).slice(0, 20).map(e => ({ k: e.it.k, cont: true, it: e.it, name: e.it.name, logo: e.it.logo, p: e.p, d: e.d })); }
+function recentItems() { return recents.map(r => byKey.get(r.k)).filter(Boolean); }
+const newMemo = {};
+function newest(t, n) { const m = newMemo[t]; if (m && m.src === cat[t].items) return m.out; const out = cat[t].items.filter(i => i.added).sort((a, b) => b.added - a.added).slice(0, n); newMemo[t] = { src: cat[t].items, out }; return out; }
+function catRows(t, type) { return cat[t].cats.map(c => ({ id: t + ':' + c.id, title: c.name || 'Övrigt', type, items: groups[t].get(String(c.id)) || [] })); }
+function withChips(rows) { rows = rows.filter(r => r.items.length); return rows.length > 2 ? [{ id: 'chips', type: 'chips', items: rows.map(r => ({ chip: true, name: r.title, target: r.id, n: r.items.length })) }].concat(rows) : rows; }
+function liveRows() { return withChips([{ id: 'fav', title: 'Favoriter', type: 'ch', items: favItems('l') }, { id: 'rec', title: 'Senast sedda', type: 'ch', items: recentItems() }].concat(catRows('live', 'ch'))); }
+function vodRows() { return withChips([{ id: 'cont', title: 'Fortsätt titta', type: 'wide', items: contItems().filter(c => c.it.t === 'v') }, { id: 'fav', title: 'Mina favoriter', type: 'po', items: favItems('v') }, { id: 'new', title: 'Nyligen tillagda', type: 'po', items: newest('vod', 40) }].concat(catRows('vod', 'po'))); }
+function seriesRows() { return withChips([{ id: 'cont', title: 'Fortsätt titta', type: 'wide', items: contItems().filter(c => c.it.t === 'e') }, { id: 'fav', title: 'Mina favoriter', type: 'po', items: favItems('s') }, { id: 'new', title: 'Nyligen uppdaterade', type: 'po', items: newest('series', 40) }].concat(catRows('series', 'po'))); }
+function homeRows() {
+  const rows = [{ id: 'cont', title: 'Fortsätt titta', type: 'wide', items: contItems() }, { id: 'favl', title: 'Favoritkanaler', type: 'ch', items: favItems('l') }, { id: 'rec', title: 'Senast sedda kanaler', type: 'ch', items: recentItems() }];
+  const c0 = cat.live.cats[0]; if (c0 && !favItems('l').length) rows.push({ id: 'l0', title: 'Live just nu · ' + c0.name, type: 'ch', items: (groups.live.get(String(c0.id)) || []).slice(0, 40) });
+  rows.push({ id: 'favv', title: 'Mina filmer och serier', type: 'po', items: favItems('v').concat(favItems('s')) }, { id: 'newv', title: 'Nya filmer', type: 'po', items: newest('vod', 40) }, { id: 'news', title: 'Nya serier', type: 'po', items: newest('series', 40) });
+  return rows;
+}
+function activate(it, row, col) {
+  if (it.cont) {
+    const src = it.it;
+    if (src.t === 'v') { Player.open(byKey.get(src.k) || src, null, 0, { resume: true }); return; }
+    const s = byKey.get(src.sk), direct = () => Player.open(src, null, 0, { resume: true });
+    if (!s) return direct();
+    seriesInfo(s).then(info => { const all = [].concat(...info.seasons.map(x => x.eps)), i = all.findIndex(e => e.k === src.k); if (i >= 0) Player.open(all[i], all, i, { resume: true }); else direct(); }).catch(direct);
+    return;
+  }
+  if (it.t === 'l') Player.open(it, row.items, col); else Details.open(it);
+}
+
+/* ================= details ================= */
+const Details = {
+  el: null, it: null, season: 0, info: null,
+  open(it) {
+    this.el = this.el || $('#details'); this.it = it; this.season = -1; this.touched = false; this.info = null; this.render(); pushLayer(this);
+    const p = it.t === 's' ? seriesInfo(it) : vodInfo(it);
+    p.then(info => { if (this.it !== it) return; this.info = info; this.render(); }).catch(e => { if (this.it === it) { this.info = { seasons: [], err: netErr(e) }; this.render(); } });
+  },
+  close() { popLayer(this); this.it = null; },
+  allEps() { return this.info && this.info.seasons ? [].concat(...this.info.seasons.map(s => s.eps)) : []; },
+  nextEp() { const all = this.allEps(); if (!all.length) return null; let best = -1, bt = 0; all.forEach((e, i) => { const p = progress[e.k]; if (p && p.t > bt) { bt = p.t; best = i; } }); if (best < 0) return { i: 0, resume: false }; if (progFrac(all[best].k) < 0.95) return { i: best, resume: true }; return { i: Math.min(best + 1, all.length - 1), resume: false }; },
+  render() {
+    const it = this.it, info = this.info || {}, isS = it.t === 's', fid = ($('.foc[data-f]', this.el) || {})._id;
+    const plot = it.plot || info.plot || '', crew = [info.director && 'Regi: ' + info.director, info.cast && 'Med: ' + info.cast].filter(Boolean).join(' · ');
+    this.el.innerHTML = '<div class="d-bg h-bg" style="--h:' + hue(it) + '"></div>' + imgTag(info.bd || it.bd, 'h-img') + '<div class="h-shade"></div>' +
+      '<div class="d-poster" style="--h:' + hue(it) + '"><div class="ph"><span>' + esc(it.name) + '</span></div>' + imgTag(it.logo) + '</div>' +
+      '<div class="d-in froot"><div class="h-kick">' + esc((isS ? 'Serie' : 'Film') + (catName(isS ? 'series' : 'vod', it.cat) ? ' · ' + catName(isS ? 'series' : 'vod', it.cat) : '')) + '</div><h1>' + esc(it.name) + '</h1><div class="h-meta">' + metaHTML(it, info) + '</div>' +
+      (plot ? '<p class="d-plot" style="-webkit-line-clamp:' + (isS ? 3 : 6) + '">' + esc(plot) + '</p>' : '') + (crew ? '<p class="d-crew">' + esc(crew) + '</p>' : '') + '<div class="d-acts"></div>' + (isS ? '<div class="seasons"></div><div class="eps scroll"></div>' : '') + '</div>';
+    const acts = $('.d-acts', this.el), add = (id, label, act, cls) => { const b = fbtn(label, act, cls); b._id = id; acts.appendChild(b); return b; };
+    if (!isS) {
+      const f = progFrac(it.k), cont = f > 0.02 && f < 0.95;
+      add('play', cont ? '▶ Fortsätt · ' + dur(progress[it.k].p) : '▶ Spela', () => Player.open(it, null, 0, { resume: cont }), 'pri');
+      if (cont) add('restart', 'Börja om', () => Player.open(it, null, 0, {}));
+    } else if (this.info) {
+      const all = this.allEps(), nx = this.nextEp();
+      if (nx) { const e = all[nx.i]; add('play', '▶ ' + (nx.resume ? 'Fortsätt' : 'Spela') + ' S' + e.season + ' A' + e.num, () => Player.open(e, all, nx.i, { resume: nx.resume }), 'pri'); if (this.season < 0) this.season = Math.max(0, info.seasons.findIndex(s => s.n === e.season)); }
+      else acts.appendChild(el('div', 'h-meta', '<span>' + esc(info.err || 'Inga avsnitt hittades.') + '</span>'));
+    } else acts.appendChild(el('div', 'h-meta', '<span>Hämtar avsnitt …</span>'));
+    add('fav', (isFav(it) ? '★' : '☆') + ' Favorit', () => { toggleFav(it); this.render(); });
+    if (isS && this.info && info.seasons.length) {
+      const sb = $('.seasons', this.el), eb = $('.eps', this.el), all = this.allEps();
+      if (this.season < 0) this.season = 0;
+      info.seasons.forEach((s, i) => { const c = el('div', 'chip' + (i === this.season ? ' on' : ''), 'Säsong ' + s.n); c.dataset.f = 1; c._id = 'se' + i; c._act = () => { this.season = i; this.render(); }; sb.appendChild(c); });
+      info.seasons[this.season].eps.forEach(e => {
+        const f = progFrac(e.k), row = el('div', 'ep', '<div class="n">' + e.num + '</div><div class="t"><b>' + esc(e.name) + '</b><em>' + esc(e.plot || '') + '</em></div><div class="dd">' + (f >= 0.95 ? '✓ Sedd' : e.dur ? mins(e.dur) : '') + '</div>' + (f > 0.02 && f < 0.95 ? '<div class="c-prog"><i style="width:' + (f * 100).toFixed(1) + '%"></i></div>' : ''));
+        row.dataset.f = 1; row._id = e.k; row._act = () => Player.open(e, all, all.indexOf(e), { resume: f > 0.02 && f < 0.95 }); eb.appendChild(row);
+      });
+    }
+    const all = $$('[data-f]', this.el), t = (this.touched && all.find(x => x._id === fid)) || all.find(x => x._id === 'play') || all[0]; if (t) setFoc(this.el, t);
+  },
+  key(k) { this.touched = true; if (k === 'yellow') { toggleFav(this.it); this.render(); return true; } spatialKey($('.d-in', this.el), k, () => this.close()); return true; }
+};
+bus.on('player-close', () => { if (Details.it && topLayer() === Details) Details.render(); });
+/* ================= main shell ================= */
+const TABS = [['home', 'Hem'], ['live', 'Live-TV'], ['movies', 'Filmer'], ['series', 'Serier'], ['guide', 'Tablå'], ['search', 'Sök'], ['settings', 'Inställningar']];
+const EMPTY = '<h2>Här är det tomt än</h2>Lägg in din källa under Inställningar, eller markera favoriter med gul knapp så dyker de upp här.';
+const Main = {
+  el: null, zone: 'nav', tab: 0, views: {}, started: false,
+  init() {
+    this.el = $('#main');
+    $('#tabs').innerHTML = TABS.map((t, i) => '<div class="tab" data-t="' + i + '">' + t[1] + '</div>').join('');
+    $('#tabs').addEventListener('click', e => { const t = e.target.closest('.tab'); if (!t) return; this.show(+t.dataset.t); this.setZone('view'); });
+    const tick = () => { const d = new Date(); $('#clock').textContent = pad2(d.getHours()) + ':' + pad2(d.getMinutes()); };
+    tick(); setInterval(tick, 15000); setInterval(() => { if (this.started && topLayer() === this) this.soft(); }, 60000);
+  },
+  start() { this.started = true; pushLayer(this); this.show(this.tab, true); this.setZone('view'); },
+  reset() { for (const k in this.views) this.views[k].host.remove(); this.views = {}; this.tab = 0; this.started = false; popLayer(this); },
+  view() { return this.views[TABS[this.tab][0]]; },
+  mk(id) {
+    const host = el('div', 'view'); $('#views').appendChild(host);
+    const rt = (title, build) => { const rv = new RowsView(host, { title, onSelect: activate, empty: EMPTY, onClickFocus: () => this.setZone('view', true) }); return { host, rv, show() { rv.setRows(build()); }, soft() { rv.heroKey = null; rv.render(); for (const e of rv.els.values()) for (const n of e._cards.values()) if (n._type === 'ch') n.innerHTML = cardInner(n._it, 'ch'); }, key: k => rv.key(k), focus: () => rv.focus(), blur: () => rv.blur() }; };
+    if (id === 'home') return rt('Hem', homeRows);
+    if (id === 'live') return rt('Live-TV', liveRows);
+    if (id === 'movies') return rt('Filmer', vodRows);
+    if (id === 'series') return rt('Serier', seriesRows);
+    if (id === 'guide') return guideView(host);
+    if (id === 'search') return searchView(host);
+    return settingsView(host);
+  },
+  show(i, force) {
+    if (i === this.tab && !force && this.view()) return;
+    const old = this.view(); if (old) { old.blur(); old.host.classList.add('hidden'); }
+    this.tab = i; const id = TABS[i][0]; let v = this.views[id]; if (!v) v = this.views[id] = this.mk(id);
+    v.host.classList.remove('hidden'); v.show();
+    $$('.tab').forEach((t, j) => { t.classList.toggle('on', j === i); t.classList.toggle('foc', j === i); });
+  },
+  refresh() { const v = this.view(); if (this.started && v) v.show(); },
+  soft() { const v = this.view(); if (v && v.soft) v.soft(); },
+  setZone(z, noFocus) {
+    const v = this.view();
+    if (z === 'view' && v && !noFocus && v.focus() === false) z = 'nav';
+    this.zone = z; $('#nav').classList.toggle('z', z === 'nav'); if (z === 'nav' && v) v.blur();
+  },
+  onClickFocus() { this.setZone('view', true); const v = this.view(); if (v && v.host.classList) v.host.classList.add('z'); },
+  key(k, e) {
+    if (this.zone === 'nav') {
+      if (k === 'left' && this.tab > 0) this.show(this.tab - 1);
+      else if (k === 'right' && this.tab < TABS.length - 1) this.show(this.tab + 1);
+      else if (k === 'down' || k === 'ok') this.setZone('view');
+      else if (k === 'back') { if (this.tab !== 0) this.show(0); else askExit(); }
+      return !!k;
+    }
+    const r = this.view().key(k, e);
+    if (r === false && (k === 'up' || k === 'back')) { this.setZone('nav'); return true; }
+    return r;
+  }
+};
+function askExit() {
+  dialog({ title: 'Vill du avsluta?', buttons: [{ label: 'Stanna kvar', val: 0 }, { label: 'Avsluta', val: 1 }] }).then(v => { if (v === 1) { try { if (typeof SmartTvA_API !== 'undefined' && SmartTvA_API.exit) SmartTvA_API.exit(); else window.close(); } catch (e) { } } });
+}
+bus.on('favs', () => { if (topLayer() === Main) Main.refresh(); else Main.dirty = true; });
+bus.on('player-close', () => { const v = Main.view(); if (Main.started && v && v.rv) v.show(); });
+bus.on('epg', k => { const v = Main.view(); if (!Main.started || !v) return; if (v.rv) { if (k) v.rv.refreshKey(k); else v.soft(); } else if (v.onEpg) v.onEpg(k); });
+
+/* ================= search ================= */
+function searchView(host) {
+  host.classList.add('search');
+  host.innerHTML = '<div class="s-left"><div class="s-q"></div><div class="s-keys froot"></div></div><div class="s-right"></div>';
+  let q = '', zone = 'k', tm = 0;
+  const kb = $('.s-keys', host), qe = $('.s-q', host);
+  const rv = new RowsView($('.s-right', host), { noHero: true, onSelect: activate, empty: '', onEdge: d => { if (d === 'left') { setZone('k'); } return true; }, onClickFocus: () => { Main.setZone('view', true); setZone('r'); } });
+  const setZone = z => { zone = z; kb.classList.toggle('z', z === 'k'); if (z === 'r') rv.focus(); else rv.blur(); $$('.key', kb).forEach(x => x.style.opacity = z === 'k' ? 1 : .55); };
+  const upd = () => { qe.className = 's-q' + (q ? '' : ' ph0'); qe.innerHTML = (q ? esc(q) : 'Sök kanaler, filmer, serier') + '<i></i>'; clearTimeout(tm); tm = setTimeout(run, 260); };
+  const run = () => {
+    const r = search(q, 60);
+    rv.o.empty = q.trim().length < 2 ? 'Skriv minst två tecken.' : '<h2>Inga träffar</h2>Inget matchade ”' + esc(q) + '”.';
+    rv.fresh = true; rv.setRows([{ id: 'l', title: 'Kanaler', type: 'ch', items: r.live }, { id: 'v', title: 'Filmer', type: 'po', items: r.vod }, { id: 's', title: 'Serier', type: 'po', items: r.series }]);
+  };
+  const mk = (label, act, cls) => { const b = el('div', 'key ' + (cls || ''), esc(label)); b.dataset.f = 1; b._act = () => { Main.setZone('view', true); setZone('k'); act(); upd(); }; kb.appendChild(b); return b; };
+  mk('Mellanslag', () => { q += ' '; }, 'w3'); mk('⌫ Radera', () => { q = q.slice(0, -1); }, 'w3');
+  'abcdefghijklmnopqrstuvwxyzåäö1234567890'.split('').forEach(ch => mk(ch, () => { q += ch; }));
+  kb.children[2].classList.add('foc'); upd();
+  return {
+    host, show() { run(); }, focus() { setZone('k'); return true; }, blur() { kb.classList.remove('z'); rv.blur(); },
+    key(k, e) {
+      if (zone === 'r') { const r = rv.key(k); if (r === false && k === 'back') { setZone('k'); return true; } return r; }
+      if (k === 'left' || k === 'right' || k === 'up' || k === 'down') { const cur = $('.foc', kb), moved = spatial(kb, k) && $('.foc', kb) !== cur; if (!moved) { if (k === 'right' && rv.rows.length) setZone('r'); else if (k === 'up') return false; } return true; }
+      if (k === 'ok') { const c = $('.foc', kb); c && c._act(); return true; }
+      if (k === 'del') { q = q.slice(0, -1); upd(); return true; }
+      if (k === 'back') return false;
+      if (!k && e && e.key && e.key.length === 1) { q += e.key.toLowerCase(); upd(); return true; }
+      return false;
+    }
+  };
+}
+
+/* ================= settings ================= */
+function settingsView(host) {
+  host.classList.add('settings', 'froot');
+  let d = Object.assign({}, cfg);
+  const F = [['host', 'Server', 'Xtream Codes', 'http://adress:port'], ['user', 'Användarnamn', 'Xtream Codes'], ['pass', 'Lösenord', 'Xtream Codes'], ['m3u', 'M3U-länk', 'Spellista (om du inte använder Xtream)'], ['epg', 'XMLTV-länk', 'Tablå'], ['proxy', 'Proxy-adress', 'Avancerat']];
+  const ENG = { auto: 'Automatiskt', native: 'TV:ns inbyggda', hls: 'hls.js' };
+  function render() {
+    const fid = ($('.foc[data-f]', host) || {})._id;
+    host.innerHTML = '<div class="set-col" id="sc1"></div><div class="set-col" id="sc2"></div>';
+    const c1 = $('#sc1', host), c2 = $('#sc2', host); let sec = '';
+    const fld = (id, label, val, act, col) => { const e = el('div', 'fld', '<label>' + esc(label) + '</label><span class="' + (val ? '' : 'e') + '">' + esc(val || 'Inte ifyllt') + '</span>'); e.dataset.f = 1; e._id = id; e._act = act; (col || c1).appendChild(e); };
+    for (const f of F) {
+      if (f[2] !== sec) { sec = f[2]; c1.appendChild(el('h2', '', esc(sec))); }
+      fld(f[0], f[1], f[0] === 'pass' && d.pass ? '•'.repeat(Math.min(12, d.pass.length)) : d[f[0]], () => editText({ title: f[1], value: d[f[0]], hint: f[3] || (f[0] === 'proxy' ? 'Adressen till din egen proxy, t.ex. https://namn.workers.dev' : '') }).then(v => { if (v != null) { d[f[0]] = v; render(); } }));
+    }
+    fld('ps', 'Strömmar via proxy', d.proxyStreams ? 'På' : 'Av', () => { d.proxyStreams = !d.proxyStreams; render(); });
+    fld('eng', 'Spelarmotor', ENG[d.engine], () => pickList('Spelarmotor', Object.keys(ENG).map(k => ({ label: ENG[k], val: k })), d.engine).then(v => { if (v) { d.engine = v; render(); } }));
+    c2.appendChild(el('h2', '', 'Åtgärder'));
+    const acts = el('div', 'set-acts'); c2.appendChild(acts);
+    const b = (id, label, act, cls) => { const x = fbtn(esc(label), act, cls); x._id = id; acts.appendChild(x); };
+    b('save', 'Spara och ladda', () => { cfg = Object.assign({}, CFG0, d); saveCfg(); demo = false; LS.set('demo', false); restart(true); }, 'pri');
+    b('link', 'Skapa TV-länk', tvLink);
+    b('demo', demo ? 'Avsluta demo' : 'Visa demo', () => { LS.set('demo', !demo); demo = !demo; restart(); });
+    b('wipe', 'Rensa allt', () => dialog({ title: 'Rensa alla uppgifter?', text: 'Källor, favoriter och historik tas bort från den här enheten.', buttons: [{ label: 'Avbryt', val: 0 }, { label: 'Rensa', val: 1 }] }).then(v => { if (v === 1) { try { Object.keys(localStorage).filter(k => k.startsWith('ns.')).forEach(k => localStorage.removeItem(k)); } catch (e) { } cfg = Object.assign({}, CFG0); favs = {}; recents = []; progress = {}; demo = false; restart(); } }));
+    const st = demo ? 'Demoläge – påhittade kanaler och titlar.' : hasSource() ? cat.live.items.length + ' kanaler · ' + cat.vod.items.length + ' filmer · ' + cat.series.items.length + ' serier' + (cat.ts ? ' · uppdaterad ' + new Date(cat.ts).toLocaleString('sv-SE', { dateStyle: 'short', timeStyle: 'short' }) : '') : 'Ingen källa inlagd än.';
+    c2.appendChild(el('h2', '', 'Status')); c2.appendChild(el('p', 'set-note', esc(st)));
+    c2.appendChild(el('h2', '', 'Bra att veta'));
+    c2.appendChild(el('p', 'set-note', '<b>Fyll i antingen Xtream eller M3U.</b> Xtream ger mest: kategorier, filminformation och avsnittslistor. XMLTV-länken behövs bara för hela tablån.'));
+    c2.appendChild(el('p', 'set-note', '<b>Slipp skriva med fjärrkontrollen:</b> fyll i allt på datorn, välj ”Skapa TV-länk” och använd den länken som appens adress i DevView.'));
+    c2.appendChild(el('p', 'set-note', '<b>Fjärrkontrollen:</b> gul knapp = favorit · CH+/− byter kanal · vänster i spelaren öppnar kanallistan.'));
+    const all = $$('[data-f]', host), t = all.find(x => x._id === fid) || all[0]; if (t) t.classList.add('foc');
+  }
+  function tvLink() {
+    const pay = {}; for (const k in CFG0) if (d[k] !== CFG0[k]) pay[k] = d[k];
+    const b = btoa(unescape(encodeURIComponent(JSON.stringify(pay)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    const url = location.origin + location.pathname + '#c=' + b;
+    dialog({ title: 'TV-länk', text: 'Använd den här adressen som app-adress i DevView. Den innehåller dina inloggningsuppgifter, så dela den inte. Länken fungerar när appen ligger på din egen webbadress.', html: '<div class="mono">' + esc(url) + '</div>', buttons: [{ label: 'Kopiera', keep: true, act: btn => { try { navigator.clipboard.writeText(url).then(() => { btn.textContent = 'Kopierad ✓'; }, () => { btn.textContent = 'Markera och kopiera texten'; }); } catch (e) { btn.textContent = 'Markera och kopiera texten'; } } }, { label: 'Stäng' }] });
+  }
+  return {
+    host, show() { d = Object.assign({}, cfg); render(); }, focus() { host.classList.add('z'); return true; }, blur() { host.classList.remove('z'); },
+    key(k) {
+      if (k === 'up') { const cur = $('.foc[data-f]', host); spatial(host, 'up'); return $('.foc[data-f]', host) !== cur; }
+      if (k === 'back') return false;
+      return spatialKey(host, k);
+    }
+  };
+}
+
+/* ================= guide ================= */
+function guideView(host) {
+  host.classList.add('guide');
+  host.innerHTML = '<div class="g-info"></div><div class="g-pick froot"></div><div class="g-head"></div><div class="g-nowl"></div><div class="g-body"><div class="g-rows"></div></div>';
+  const PPM = 0.8, RH = 8.2, W = 150;
+  let grp = null, chans = [], r = 0, ft = now(), zone = 'grid', t0 = 0, sx = 0;
+  const info = $('.g-info', host), rowsEl = $('.g-rows', host), head = $('.g-head', host), nowl = $('.g-nowl', host), pickBox = $('.g-pick', host);
+  const pick = fbtn('', choose); pickBox.appendChild(pick);
+  function options() { const o = []; if (favItems('l').length) o.push({ label: '★ Favoriter', val: 'fav' }); for (const c of cat.live.cats) o.push({ label: c.name || 'Övrigt', val: 'c:' + c.id }); return o; }
+  function setGroup(g) { const o = options(); if (!o.find(x => x.val === g)) g = o[0] ? o[0].val : null; grp = g; chans = !g ? [] : g === 'fav' ? favItems('l') : (groups.live.get(g.slice(2)) || []); r = clamp(r, 0, Math.max(0, chans.length - 1)); pick.textContent = 'Grupp: ' + ((o.find(x => x.val === g) || {}).label || '–') + '  ▾'; }
+  function choose() { pickList('Välj grupp', options(), grp).then(v => { if (v) { r = 0; setGroup(v); zone = 'grid'; render(); } }); }
+  function list(ch) { const t1 = t0 + 24 * 3600, p = (progsOf(ch) || []).filter(x => x[1] > t0 && x[0] < t1); return p.length ? p : [[t0, t1, 'Ingen tablåinformation', '', 1]]; }
+  function fprog(ch) { const l = list(ch); return l.find(x => x[0] <= ft && ft < x[1]) || l.find(x => x[0] > ft) || l[l.length - 1]; }
+  function render() {
+    t0 = Math.floor((now() - 1800) / 1800) * 1800; if (ft < t0) ft = now();
+    host.classList.toggle('z', Main.zone === 'view' && zone === 'grid'); pick.classList.toggle('foc', Main.zone === 'view' && zone === 'pick');
+    if (!chans.length) { rowsEl.innerHTML = ''; head.innerHTML = ''; nowl.style.display = 'none'; info.innerHTML = '<h2>Ingen tablå att visa</h2><div class="m">Lägg in en källa under Inställningar.</div>'; return; }
+    const ch = chans[r], fp = fprog(ch);
+    sx = clamp((Math.max(fp[0], t0) - t0) / 60 - 30, 0, 24 * 60 - 180); if (fp[0] <= now() && now() < fp[1]) sx = 0;
+    const x = t => ((t - t0) / 60 - sx) * PPM;
+    let hh = ''; for (let t = t0; t < t0 + 24 * 3600; t += 1800) { const px0 = x(t); if (px0 > -1 && px0 < W) hh += '<span style="left:' + px0 + 'rem">' + hm(t) + '</span>'; } head.innerHTML = hh;
+    const nx = x(now()); nowl.style.display = nx >= 0 && nx < W ? '' : 'none'; nowl.style.left = (42 + nx) + 'rem';
+    const first = Math.max(0, r - 2), lo = Math.max(0, r - 4), hi = Math.min(chans.length - 1, r + 8); let html = '';
+    for (let i = lo; i <= hi; i++) {
+      const c = chans[i], f = i === r ? fp : null; ensureEpg(c); let line = '';
+      for (const p of list(c)) { let a = x(p[0]), b = x(p[1]); if (b < 0.5 || a > W) continue; a = Math.max(0, a); line += '<div class="g-p' + (p[0] <= now() && now() < p[1] ? ' cur' : '') + (p === f ? ' foc' : '') + '" data-i="' + i + '" data-s="' + p[0] + '" style="left:' + a + 'rem;width:' + Math.max(1.2, b - a) + 'rem"><b>' + esc(p[2]) + '</b>' + (p[4] ? '' : '<em>' + hm(p[0]) + ' – ' + hm(p[1]) + '</em>') + '</div>'; }
+      html += '<div class="g-row" style="top:' + (i * RH) + 'rem"><div class="g-ch">' + (imgTag(c.logo) || '') + '<b>' + esc(c.name) + '</b></div><div class="g-line">' + line + '</div></div>';
+    }
+    rowsEl.innerHTML = html; rowsEl.style.transform = 'translateY(' + (-first * RH) + 'rem)';
+    const live = fp[0] <= now() && now() < fp[1];
+    info.innerHTML = '<h2>' + esc(fp[2]) + '</h2><div class="m"><b>' + esc(ch.name) + '</b>' + (fp[4] ? '' : ' · ' + hm(fp[0]) + ' – ' + hm(fp[1]) + (live ? ' · sänds nu' : '')) + '</div>' + (fp[3] ? '<p>' + esc(fp[3]) + '</p>' : '');
+  }
+  host.addEventListener('click', e => { const p = e.target.closest('.g-p'); if (!p) return; Main.setZone('view', true); zone = 'grid'; r = +p.dataset.i; ft = Math.max(+p.dataset.s + 60, t0 + 60); render(); Player.open(chans[r], chans, r); });
+  return {
+    host, show() { setGroup(grp || 'fav'); ft = now(); render(); }, soft: render, onEpg: render,
+    focus() { zone = chans.length ? 'grid' : 'pick'; setTimeout(render); return true; }, blur() { host.classList.remove('z'); pick.classList.remove('foc'); },
+    key(k) {
+      if (zone === 'pick') { if (k === 'ok') choose(); else if (k === 'down' && chans.length) { zone = 'grid'; render(); } else if (k === 'up' || k === 'back') return false; return true; }
+      const ch = chans[r]; if (!ch) return false;
+      if (k === 'up') { if (r > 0) { r--; render(); } else { zone = 'pick'; render(); } return true; }
+      if (k === 'down') { if (r < chans.length - 1) { r++; render(); } return true; }
+      if (k === 'chup' || k === 'chdown') { r = clamp(r + (k === 'chdown' ? 6 : -6), 0, chans.length - 1); render(); return true; }
+      if (k === 'left' || k === 'right') { const l = list(ch), i = l.indexOf(fprog(ch)), n = l[i + (k === 'right' ? 1 : -1)]; if (n && n[1] > t0) { ft = Math.max(n[0], t0) + 60; render(); } return true; }
+      if (k === 'ok') { Player.open(ch, chans, r); return true; }
+      if (k === 'yellow') { toggleFav(ch); return true; }
+      return false;
+    }
+  };
+}
+/* ================= player ================= */
+const HLS_URL = 'https://cdn.jsdelivr.net/npm/hls.js@1.5.20/dist/hls.min.js';
+const MPEGTS_URL = 'https://cdn.jsdelivr.net/npm/mpegts.js@1.8.2/dist/mpegts.js';
+function candidates(it, v) {
+  const out = [], nat = !!v.canPlayType('application/vnd.apple.mpegurl'), eng = cfg.engine;
+  const hlsC = u => { if (eng === 'hls') out.push({ u, e: 'hls' }); else if (eng === 'native') out.push({ u, e: 'native' }); else { out.push({ u, e: nat ? 'native' : 'hls' }); out.push({ u, e: nat ? 'hls' : 'native' }); } };
+  const isM3u8 = u => /\.m3u8$/i.test(u.split('?')[0]);
+  if (it.t === 'l') {
+    if (it.url) {
+      if (isM3u8(it.url)) hlsC(it.url);
+      else { const m = /^(https?:\/\/[^/]+\/(?:live\/)?[^/]+\/[^/]+\/\d+)(\.ts)?$/i.exec(it.url.split('?')[0]); if (m) hlsC(m[1] + '.m3u8'); out.push({ u: it.url, e: 'native' }, { u: it.url, e: 'mpegts' }); }
+    } else { hlsC(streamUrl(it, 'm3u8')); const ts = streamUrl(it, 'ts'); out.push({ u: ts, e: 'native' }, { u: ts, e: 'mpegts' }); }
+  } else { const u = streamUrl(it); if (isM3u8(u)) hlsC(u); else out.push({ u, e: 'native' }); }
+  return out;
+}
+const Player = {
+  el: null, v: null, it: null, list: [], idx: 0, tok: 0, uiOn: false, listOn: false, errOn: false,
+  build() {
+    if (this.el) return; const e = this.el = $('#player');
+    e.innerHTML = '<video id="video" playsinline></video><div id="demostage" class="hidden"><b></b><span>Demoläge · ingen riktig ström</span></div><div class="p-spin"></div>' +
+      '<div class="p-ui"><div class="p-top"><div class="k"></div><h2></h2></div><div class="p-bot"><div class="p-now"></div><div class="p-next"></div><div class="p-seek"><span class="t1"></span><div class="bar"><i></i></div><span class="t2"></span></div><div class="p-btns froot"></div></div></div>' +
+      '<div class="p-seekflash hidden"></div><div class="p-list"><h3></h3><div class="p-items"></div></div><div class="p-err froot hidden"></div>';
+    const v = this.v = $('#video', e);
+    v.addEventListener('playing', () => this.onPlaying());
+    v.addEventListener('waiting', () => { if (this.it) $('.p-spin', e).classList.remove('hidden'); });
+    v.addEventListener('ended', () => this.onEnded());
+    v.addEventListener('loadedmetadata', () => { if (this.resumeAt && !this.live) { try { v.currentTime = this.resumeAt; } catch (x) { } this.resumeAt = 0; } });
+    v.addEventListener('error', () => { if (!this.it || !v.getAttribute('src') && !this.hls && !this.mts) return; const c = this.cands && this.cands[this.ci]; if (c && c.e === 'native') this.broken(); });
+    $('.p-items', e).addEventListener('click', ev => { const t = ev.target.closest('.p-it'); if (t) { this.lf = +t.dataset.i; this.listKey('ok'); } });
+    e.addEventListener('click', ev => { if (this.it && !ev.target.closest('[data-f], .p-list, .p-err')) { if (this.listOn) this.toggleList(false); else if (this.uiOn) this.hideUI(); else this.showUI(); } });
+    e.addEventListener('mousemove', () => { if (!this.listOn && !this.errOn && this.it) this.showUI(); });
+  },
+  M() { return this.fake || this.v; },
+  open(it, list, idx, opt) {
+    this.build(); this.list = list && list.length ? list : [it]; this.idx = list && list.length ? idx : 0;
+    pushLayer(this); clearInterval(this.tk); this.tk = setInterval(() => this.tick(), 500); this.load(it, opt && opt.resume);
+  },
+  load(it, resume) {
+    this.teardown(); this.it = it; this.live = it.t === 'l'; this.started = false; this.retries = 0; this.rec = 0; this.lastSave = 0;
+    this.setErr(null); this.toggleList(false); $('.p-spin', this.el).classList.remove('hidden');
+    this.resumeAt = resume && progress[it.k] ? progress[it.k].p : 0;
+    this.paint(); ensureEpg(it);
+    if (demo) { this.v.classList.add('hidden'); const st = $('#demostage', this.el); st.classList.remove('hidden'); st.style.setProperty('--h', hue(it)); $('b', st).textContent = it.full || it.name; this.fake = mkFake(it, this.resumeAt); this.onPlaying(); return; }
+    this.v.classList.remove('hidden'); $('#demostage', this.el).classList.add('hidden');
+    this.cands = candidates(it, this.v); this.ci = 0; this.tryCand();
+  },
+  tryCand() {
+    const c = this.cands[this.ci]; if (!c) return this.setErr('Strömmen gick inte att spela.');
+    this.stopEngines(); const v = this.v, tok = ++this.tok, url = px(c.u, true), next = () => { if (tok === this.tok) this.nextCand(); };
+    clearTimeout(this.wd); this.wd = setTimeout(() => { if (tok === this.tok && !this.started) this.nextCand(); }, this.live ? 15000 : 30000);
+    if (c.e === 'hls') {
+      loadScript(HLS_URL).then(() => {
+        if (tok !== this.tok) return; if (!window.Hls || !Hls.isSupported()) return next();
+        const h = this.hls = new Hls({ backBufferLength: 30, maxBufferLength: 20, startPosition: this.resumeAt && !this.live ? this.resumeAt : -1 });
+        h.on(Hls.Events.ERROR, (_, d) => { if (!d.fatal || tok !== this.tok) return; if (d.type === Hls.ErrorTypes.MEDIA_ERROR && !this.rec) { this.rec = 1; h.recoverMediaError(); } else this.broken(); });
+        h.loadSource(url); h.attachMedia(v); const p = v.play(); p && p.catch(() => { });
+      }).catch(next);
+    } else if (c.e === 'mpegts') {
+      loadScript(MPEGTS_URL).then(() => {
+        if (tok !== this.tok) return; if (!window.mpegts || !mpegts.isSupported()) return next();
+        const m = this.mts = mpegts.createPlayer({ type: 'mpegts', isLive: true, url }, { enableWorker: false, liveBufferLatencyChasing: true });
+        m.on(mpegts.Events.ERROR, () => { if (tok === this.tok) this.broken(); });
+        m.attachMediaElement(v); m.load(); const p = m.play(); p && p.catch && p.catch(() => { });
+      }).catch(next);
+    } else { v.src = url; v.load(); const p = v.play(); p && p.catch(() => { }); }
+  },
+  nextCand() { this.ci++; this.started = false; this.tryCand(); },
+  broken() { if (this.started && this.live && this.retries < 3) { this.retries++; this.started = false; const tok = this.tok; $('.p-spin', this.el).classList.remove('hidden'); setTimeout(() => { if (tok === this.tok && this.it) this.tryCand(); }, 1500); } else if (this.started) this.setErr('Strömmen bröts.'); else this.nextCand(); },
+  stopEngines() {
+    this.tok++; clearTimeout(this.wd);
+    if (this.hls) { try { this.hls.destroy(); } catch (e) { } this.hls = null; }
+    if (this.mts) { try { this.mts.pause(); this.mts.unload(); this.mts.detachMediaElement(); this.mts.destroy(); } catch (e) { } this.mts = null; }
+    if (this.v && this.v.getAttribute('src')) { try { this.v.pause(); this.v.removeAttribute('src'); this.v.load(); } catch (e) { } }
+  },
+  teardown() { this.save(); if (this.v) this.stopEngines(); if (this.fake) { this.fake.stop(); this.fake = null; } clearTimeout(this.rt); },
+  onPlaying() {
+    $('.p-spin', this.el).classList.add('hidden'); if (this.started) return; this.started = true; clearTimeout(this.wd);
+    const it = this.it; if (this.live) { clearTimeout(this.rt); this.rt = setTimeout(() => { if (this.it === it) addRecent(it); }, 8000); }
+    this.showUI(4500);
+  },
+  onEnded() { if (this.live || !this.it) return; const it = this.it, m = this.M(); saveProgress(it, m.duration, m.duration); if (this.idx < this.list.length - 1 && this.list[this.idx + 1].t === 'e') { this.idx++; this.load(this.list[this.idx]); } else this.close(); },
+  save() { const m = this.it && !this.live && this.started ? this.M() : null; if (m && m.duration && isFinite(m.duration) && m.currentTime > 5) saveProgress(this.it, m.currentTime, m.duration); },
+  close() { this.teardown(); clearInterval(this.tk); clearTimeout(this.ut); this.it = null; this.uiOn = false; $('.p-ui', this.el).classList.remove('show'); popLayer(this); bus.emit('player-close'); },
+  setErr(msg) {
+    const b = $('.p-err', this.el); this.errOn = !!msg; b.classList.toggle('hidden', !msg); if (!msg) return;
+    $('.p-spin', this.el).classList.add('hidden'); this.hideUI();
+    b.innerHTML = '<div class="dlg"><h2>' + esc(msg) + '</h2><p>' + esc(this.it.full || this.it.name) + '</p><p>Kanalen kan ligga nere hos leverantören. Om inget alls går att spela blockerar webbläsaren troligen strömmen: slå då på ”Strömmar via proxy” eller byt spelarmotor under Inställningar.</p><div class="acts"></div></div>';
+    const a = $('.acts', b); a.appendChild(fbtn('Försök igen', () => this.load(this.it), 'pri foc')); a.appendChild(fbtn('Stäng', () => this.close()));
+  },
+  /* ---- overlay ---- */
+  paint() {
+    const it = this.it, e = this.el;
+    $('.p-top .k', e).innerHTML = this.live ? '<span class="live-dot"></span>Live · ' + esc(catName('live', it.cat)) : esc(it.t === 'e' ? 'Serie' : 'Film');
+    $('.p-top h2', e).textContent = it.full || it.name;
+    const bx = $('.p-btns', e); bx.innerHTML = ''; const add = (id, label, act) => { const b = fbtn(label, () => { act(); this.showUI(); }); b._id = id; bx.appendChild(b); return b; };
+    if (this.live) {
+      add('list', 'Kanaler', () => this.toggleList(true)); add('prev', '‹ Föregående', () => this.zap(-1)); this.pp = add('pp', 'Paus', () => this.toggle()); add('next', 'Nästa ›', () => this.zap(1));
+      this.fb = add('fav', '', () => { toggleFav(it); this.tick(); });
+    } else {
+      add('rew', '− 10 s', () => this.seek(-10)); this.pp = add('pp', 'Paus', () => this.toggle()); add('fwd', '+ 30 s', () => this.seek(30));
+      add('restart', 'Börja om', () => { this.M().currentTime = 0; });
+      if (this.list[this.idx + 1] && this.list[this.idx + 1].t === 'e') add('nextep', 'Nästa avsnitt ›', () => { this.idx++; this.load(this.list[this.idx]); });
+      this.fb = null;
+    }
+    setFoc(bx, this.pp); this.tick();
+  },
+  tick() {
+    const it = this.it; if (!it) return; const e = this.el, m = this.M(), t = now();
+    if (this.pp) this.pp.textContent = m.paused ? '▶ Spela' : 'Paus';
+    if (this.fb) this.fb.textContent = (isFav(it) ? '★' : '☆') + ' Favorit';
+    if (this.live) {
+      const p = progAt(it, t), nx = progNext(it, t);
+      $('.p-now', e).textContent = p ? p[2] : ''; $('.p-next', e).textContent = nx ? 'Därefter ' + hm(nx[0]) + ' · ' + nx[2] : '';
+      $('.t1', e).textContent = p ? hm(p[0]) : ''; $('.t2', e).textContent = p ? hm(p[1]) : ''; $('.p-seek', e).style.visibility = p ? '' : 'hidden';
+      $('.p-seek i', e).style.width = p ? ((t - p[0]) / (p[1] - p[0]) * 100).toFixed(1) + '%' : '0';
+    } else {
+      const d = isFinite(m.duration) ? m.duration : 0, c = m.currentTime || 0;
+      $('.p-now', e).textContent = ''; $('.p-next', e).textContent = ''; $('.p-seek', e).style.visibility = '';
+      $('.t1', e).textContent = dur(c); $('.t2', e).textContent = d ? '-' + dur(d - c) : ''; $('.p-seek i', e).style.width = d ? (c / d * 100).toFixed(2) + '%' : '0';
+      if (Date.now() - this.lastSave > 5000) { this.lastSave = Date.now(); this.save(); }
+    }
+  },
+  showUI(ms) { if (this.errOn) return; this.uiOn = true; $('.p-ui', this.el).classList.add('show'); clearTimeout(this.ut); this.ut = setTimeout(() => { if (this.it && !this.M().paused) this.hideUI(); }, ms || 5500); this.tick(); },
+  hideUI() { this.uiOn = false; clearTimeout(this.ut); $('.p-ui', this.el).classList.remove('show'); },
+  toggle() { const m = this.M(); if (m.paused) { const p = m.play(); p && p.catch && p.catch(() => { }); } else m.pause(); setTimeout(() => this.tick(), 50); },
+  seek(d) {
+    const m = this.M(); if (this.live || !isFinite(m.duration)) return; m.currentTime = clamp(m.currentTime + d, 0, Math.max(0, m.duration - 2));
+    const f = $('.p-seekflash', this.el); f.textContent = (d > 0 ? '+' : '−') + Math.abs(d) + ' s'; f.classList.remove('hidden'); clearTimeout(this.sf); this.sf = setTimeout(() => f.classList.add('hidden'), 700); this.showUI();
+  },
+  zap(d) { if (this.list.length < 2) return; this.idx = (this.idx + d + this.list.length) % this.list.length; this.load(this.list[this.idx]); this.showUI(4000); },
+  /* ---- channel list ---- */
+  toggleList(on) { this.listOn = on; $('.p-list', this.el).classList.toggle('show', on); if (on) { this.hideUI(); this.lf = this.idx; $('.p-list h3', this.el).textContent = this.it.t === 'l' ? (catName('live', this.it.cat) || 'Kanaler') : 'Avsnitt'; this.paintList(); } },
+  paintList() {
+    const n = this.list.length, first = clamp(this.lf - 4, 0, Math.max(0, n - 10)); let h = '';
+    for (let i = first; i < Math.min(n, first + 11); i++) { const c = this.list[i], p = c.t === 'l' ? progAt(c, now()) : null; ensureEpg(c); h += '<div class="p-it' + (i === this.lf ? ' foc' : '') + (i === this.idx ? ' on' : '') + '" data-i="' + i + '" style="top:' + ((i - first) * 8.8) + 'rem">' + (imgTag(c.logo) || '<span class="ix">' + esc(initials(c.name)) + '</span>') + '<div><b>' + esc(c.name) + '</b><em>' + esc(p ? p[2] : '') + '</em></div></div>'; }
+    $('.p-items', this.el).innerHTML = h;
+  },
+  listKey(k) {
+    const n = this.list.length;
+    if (k === 'up') { this.lf = (this.lf - 1 + n) % n; this.paintList(); }
+    else if (k === 'down') { this.lf = (this.lf + 1) % n; this.paintList(); }
+    else if (k === 'chup' || k === 'chdown') { this.lf = clamp(this.lf + (k === 'chdown' ? 8 : -8), 0, n - 1); this.paintList(); }
+    else if (k === 'ok') { if (this.lf !== this.idx) { this.idx = this.lf; this.load(this.list[this.idx]); } else this.toggleList(false); }
+    else if (k === 'back' || k === 'right' || k === 'left') this.toggleList(false);
+    return true;
+  },
+  key(k) {
+    if (!k) return false;
+    if (this.errOn) { spatialKey($('.p-err', this.el), k, () => this.close()); return true; }
+    if (this.listOn) return this.listKey(k);
+    if (k === 'back') { if (this.uiOn) this.hideUI(); else this.close(); return true; }
+    if (k === 'stop') { this.close(); return true; }
+    if (k === 'playpause') { this.toggle(); this.showUI(); return true; }
+    if (k === 'play') { if (this.M().paused) this.toggle(); this.showUI(); return true; }
+    if (k === 'pause') { if (!this.M().paused) this.toggle(); this.showUI(); return true; }
+    if (k === 'ff') { if (this.live) this.zap(1); else this.seek(60); return true; }
+    if (k === 'rew') { if (this.live) this.zap(-1); else this.seek(-30); return true; }
+    if (k === 'chup') { this.zap(1); return true; }
+    if (k === 'chdown') { this.zap(-1); return true; }
+    if (k === 'yellow') { if (this.live) { toggleFav(this.it); this.tick(); } return true; }
+    if (this.uiOn) {
+      if (k === 'left' || k === 'right') { spatial($('.p-btns', this.el), k); this.showUI(); }
+      else if (k === 'ok') { const c = $('.p-btns .foc', this.el); c && c._act && c._act(); }
+      else if (k === 'down') this.hideUI(); else this.showUI();
+      return true;
+    }
+    if (this.live) { if (k === 'up') this.zap(-1); else if (k === 'down') this.zap(1); else if (k === 'left') this.toggleList(true); else this.showUI(); }
+    else { if (k === 'left') this.seek(-10); else if (k === 'right') this.seek(30); else if (k === 'ok') { this.toggle(); this.showUI(); } else this.showUI(); }
+    return true;
+  }
+};
+function mkFake(it, pos) {
+  const f = { paused: false, currentTime: pos || 0, duration: it.t === 'l' ? Infinity : (it.dur || 5400), play() { f.paused = false; return Promise.resolve(); }, pause() { f.paused = true; }, stop() { clearInterval(f._t); } };
+  f._t = setInterval(() => { if (f.paused) return; f.currentTime += 0.5; if (f.currentTime >= f.duration) { f.currentTime = f.duration; clearInterval(f._t); Player.onEnded(); } }, 500);
+  return f;
+}
+bus.on('epg', () => { if (Player.it && Player.listOn) Player.paintList(); });
+
+/* ================= welcome + boot ================= */
+const Welcome = {
+  el: null,
+  open() {
+    const e = this.el = this.el || $('#welcome');
+    e.innerHTML = '<div class="welcome froot"><h1>Din tv, <b>snygg och snabb.</b></h1><p>Norrsken spelar dina egna kanaler, filmer och serier från en M3U-länk eller ett Xtream-konto. Appen har inget eget innehåll – du lägger in din källa själv.</p><div class="acts"></div></div>';
+    const a = $('.acts', e); a.appendChild(fbtn('Lägg till källa', () => { popLayer(this); Main.started = true; pushLayer(Main); Main.show(TABS.length - 1, true); Main.setZone('view'); }, 'pri foc'));
+    a.appendChild(fbtn('Titta runt i demoläge', () => { popLayer(this); LS.set('demo', true); demo = true; boot(); }));
+    pushLayer(this);
+  },
+  key(k) { if (k === 'back') { askExit(); return true; } spatialKey(this.el, k); return !!k; }
+};
+function loading(msg) { const l = $('#loading'); l.classList.toggle('hidden', !msg); if (msg) $('span', l).textContent = msg; }
+function readHash() {
+  const m = /^#c=([\w-]+)/.exec(location.hash || ''); if (!m || LS.get('hash') === m[1]) return;
+  try { const j = JSON.parse(decodeURIComponent(escape(atob(m[1].replace(/-/g, '+').replace(/_/g, '/'))))); cfg = Object.assign({}, CFG0, j); saveCfg(); LS.set('hash', m[1]); LS.set('demo', false); } catch (e) { }
+}
+function restart(fresh) { while (layers.length) { const l = layers[layers.length - 1]; if (l.close && l !== Main && l !== Player) l.close(); else popLayer(l); } Main.reset(); epgX.clear(); epgS.clear(); epgT.clear(); infoCache.clear(); boot(fresh); }
+async function boot(fresh) {
+  demo = demo || !!LS.get('demo', false);
+  if (demo) { cat = demoCatalog(); indexCatalog(); loading(''); Main.start(); return; }
+  if (!hasSource()) { loading(''); Welcome.open(); return; }
+  loading('Hämtar dina kanaler …');
+  const cached = fresh ? null : await IDB.get(srcSig());
+  let started = false; const start = () => { if (started) { if (topLayer() === Main) Main.refresh(); return; } started = true; loading(''); Main.start(); };
+  if (cached && cached.live && cached.live.items.length) { cat = cached; cat._sig = srcSig(); indexCatalog(); start(); }
+  else cat = { live: { cats: [], items: [] }, vod: { cats: [], items: [] }, series: { cats: [], items: [] }, ts: 0 };
+  if (!started || Date.now() - cat.ts > 6 * 3600e3) {
+    try { await refreshCatalog(start); if (cached) toast('Kanallistan är uppdaterad'); }
+    catch (e) {
+      if (started) toast('Kunde inte uppdatera: ' + netErr(e), 5000);
+      else { loading(''); const v = await dialog({ title: 'Kunde inte hämta kanalerna', text: netErr(e), buttons: [{ label: 'Öppna inställningar', val: 's' }, { label: 'Försök igen', val: 'r' }, { label: 'Demoläge', val: 'd' }] }); if (v === 'r') return boot(fresh); if (v === 'd') { demo = true; cat = demoCatalog(); indexCatalog(); Main.start(); return; } indexCatalog(); Main.started = true; pushLayer(Main); Main.show(TABS.length - 1, true); Main.setZone('view'); return; }
+    }
+  }
+  if (cfg.epg) setTimeout(() => loadXmltv(cfg.epg).then(n => { if (n) toast('Tablån är laddad'); }).catch(e => console.warn('epg', e)), 4000);
+}
+window.addEventListener('resize', () => { if (Main.started) Main.soft(); });
+readHash(); Main.init(); boot();
+
+</script>
+</body>
+</html>
