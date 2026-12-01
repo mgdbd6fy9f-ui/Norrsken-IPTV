@@ -244,6 +244,12 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .loading .p-spin{position:static;margin:0}
 
 video::cue{font-size:3.4rem;line-height:1.3;color:#fff;background:rgba(0,0,0,.62);font-family:'Outfit',system-ui,sans-serif}
+.dpad{position:absolute;right:3rem;bottom:3rem;z-index:200;display:grid;grid-template-columns:repeat(3,10rem);gap:.8rem;transition:opacity .3s}
+.dpad.off{opacity:0;pointer-events:none}
+.dpad button{height:10rem;border-radius:50%;background:#000000b8;border:.25rem solid #ffffff59;font-size:3.6rem;font-weight:700;color:#fff}
+.dpad button.s{font-size:2.2rem}
+.dpad button:hover{background:#fff;color:#0b0d10}
+.dpad i{display:block}
 
 </style>
 </head>
@@ -878,6 +884,18 @@ const Details = {
   key(k) { this.touched = true; if (k === 'yellow') { toggleFav(this.it); this.render(); return true; } spatialKey($('.d-in', this.el), k, () => this.close()); return true; }
 };
 bus.on('player-close', () => { if (Details.it && topLayer() === Details) Details.render(); });
+
+/* ================= pointer mode: on-screen pad for TV browsers that only give a mouse pointer ================= */
+(function () {
+  const pad = el('div', 'dpad off', '<button class="s" data-k="back">Bakåt</button><button data-k="up">↑</button><i></i><button data-k="left">←</button><button class="s" data-k="ok">OK</button><button data-k="right">→</button><i></i><button data-k="down">↓</button><i></i>');
+  let t = 0, lx = -1, ly = -1;
+  const show = () => { pad.classList.remove('off'); clearTimeout(t); t = setTimeout(() => pad.classList.add('off'), 9000); };
+  document.addEventListener('DOMContentLoaded', () => $('#app').appendChild(pad));
+  if (document.readyState !== 'loading') setTimeout(() => $('#app').appendChild(pad));
+  document.addEventListener('mousemove', e => { if (e.clientX === lx && e.clientY === ly) return; lx = e.clientX; ly = e.clientY; show(); }, true);
+  pad.addEventListener('click', e => { e.stopPropagation(); const b = e.target.closest('button'); if (!b) return; const l = topLayer(); if (l) l.key(b.dataset.k, null); show(); });
+  document.addEventListener('keydown', e => { if (KEYS[e.keyCode]) { clearTimeout(t); pad.classList.add('off'); } }, true);
+})();
 /* ================= main shell ================= */
 const TABS = [['home', 'Hem'], ['live', 'Live-TV'], ['movies', 'Filmer'], ['series', 'Serier'], ['guide', 'Tablå'], ['search', 'Sök'], ['settings', 'Inställningar']];
 const EMPTY = '<h2>Här är det tomt än</h2>Lägg in din källa under Inställningar, eller markera favoriter med gul knapp så dyker de upp här.';
